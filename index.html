@@ -232,6 +232,8 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{
 .ri small{color:var(--mute);font-size:13px}
 .ri .kc{font-weight:600;white-space:nowrap}
 .sec{font-size:13px;color:var(--mute);font-weight:600;margin-top:14px}
+.rawtip{margin:12px 0 0;padding:10px 12px;border-radius:16px;background:var(--yellow);color:#121212;font-size:13px;line-height:1.4}
+.chip.rawall{margin:8px 0 4px}
 .selp{background:var(--panel);border-radius:24px;padding:14px;margin-top:10px;animation:rise .35s var(--ease)}
 .step{display:flex;align-items:center;gap:10px}
 .step button{width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px;flex:none;transition:transform .3s var(--spring)}
@@ -295,10 +297,10 @@ const BASIC=[
 ['Egg omelette, plain','2 eggs',122,188,13.2,0.8,14.6,'USDA'],['Greek yogurt, nonfat','1 pot',170,100,17.3,6.1,0.7,'USDA'],['Curd / dahi, whole milk','1 katori',100,61,3.5,4.7,3.3,'USDA'],
 ['Curd / dahi, low fat','1 katori',100,63,5.3,7,1.6,'USDA'],['Whey protein','1 scoop',30,120,24,3,1.5,'Label'],['Milk, toned','1 glass (250 ml)',250,145,7.5,11.8,7.5,'Label'],
 ['Milk, whole','1 glass (250 ml)',250,157,8.1,12.4,8.4,'USDA'],['Milk, skim','1 glass (250 ml)',250,88,8.7,12.8,0.2,'USDA'],['Paneer','100 g',100,265,18.3,1.2,20.8,'Label'],
-['Tofu, firm','100 g',100,144,17.3,2.8,8.7,'USDA'],['Soya chunks, dry','30 g',30,104,15.6,10,0.2,'Label'],['Tuna in water, drained','100 g',100,116,25.5,0,0.8,'USDA'],
+['Tofu, firm','100 g',100,144,17.3,2.8,8.7,'USDA'],['Soya chunks, raw (dry)','30 g',30,104,15.6,10,0.2,'Label'],['Tuna in water, drained','100 g',100,116,25.5,0,0.8,'USDA'],
 ['Salmon, cooked','100 g',100,206,22.1,0,12.4,'USDA'],['Lentils, boiled (no tadka)','1 cup',198,230,17.9,39.9,0.8,'USDA'],['Chickpeas, boiled','1 cup',164,269,14.5,45,4.2,'USDA'],
-['Kidney beans, boiled','1 cup',177,225,15.3,40.4,0.9,'USDA'],['Makhana (lotus seeds), plain','25 g',25,83,3.9,16.1,0.5,'USDA'],['White rice, cooked','1 cup',158,205,4.3,44.5,0.4,'USDA'],
-['Brown rice, cooked','1 cup',195,248,5.5,51.7,2,'USDA'],['Oats, rolled (dry)','40 g',40,152,5.3,27.1,2.6,'USDA'],['Bread, whole wheat','1 slice',32,81,4,13.8,1.1,'USDA'],
+['Kidney beans, boiled','1 cup',177,225,15.3,40.4,0.9,'USDA'],['Makhana (lotus seeds), plain','25 g',25,83,3.9,16.1,0.5,'USDA'],['Rice, white, cooked','1 cup',158,205,4.3,44.5,0.4,'USDA'],
+['Rice, brown, cooked','1 cup',195,248,5.5,51.7,2,'USDA'],['Oats, rolled, raw (dry)','40 g',40,152,5.3,27.1,2.6,'USDA'],['Bread, whole wheat','1 slice',32,81,4,13.8,1.1,'USDA'],
 ['Bread, white','1 slice',25,66,2.3,12.7,0.8,'USDA'],['Pasta, cooked','1 cup',140,221,8.1,43.2,1.3,'USDA'],['Potato, boiled','1 medium',150,129,2.6,30,0.2,'USDA'],
 ['Sweet potato, baked','1 medium',114,103,2.3,23.6,0.2,'USDA'],['Samosa','1 medium',60,186,3.1,19.8,10.2,'USDA'],['Puri, fried','1 puri',25,102,1.7,9.8,6.2,'USDA'],
 ['Medu vada','1 vada',50,133,6.4,16.6,4.9,'USDA'],['Banana','1 medium',118,105,1.3,27,0.4,'USDA'],['Apple','1 medium',182,95,0.5,25,0.3,'USDA'],
@@ -312,19 +314,46 @@ const BASIC=[
 ['Butter','1 tsp',5,36,0,0,4.1,'USDA'],['Cooking oil (any)','1 tsp',4.5,40,0,0,4.5,'USDA'],['Sugar','1 tsp',4,16,0,4.2,0,'USDA'],
 ['Honey','1 tbsp',21,64,0.1,17.3,0,'USDA'],['Dark chocolate 70–85%','20 g',20,120,1.6,9.2,8.5,'USDA'],['Protein bar (typical)','1 bar',60,210,20,22,7,'Label'],
 ['Pizza, cheese','1 slice',107,285,12.2,35.7,10.4,'USDA'],['French fries','medium',117,365,4,48,17,'USDA'],['Cola','330 ml can',330,139,0,35,0,'USDA'],['Beer','355 ml',355,153,1.6,12.6,0,'USDA']];
+/* Raw ingredients, per 100 g as bought (egg per large egg). USDA FoodData Central (SR Legacy) or IFCT 2017 (ICMR-NIN); IFCT kJ ÷ 4.184, carbs = available carbs + fibre to match USDA's total carbs. 9th field marks raw. */
+const RAW=[
+['Chicken breast, raw (boneless, skinless)','100 g',100,120,22.5,0,2.6,'USDA',1],['Chicken thigh, raw (boneless, skinless)','100 g',100,121,19.7,0,4.1,'USDA',1],
+['Chicken drumstick meat, raw (no bone, no skin)','100 g',100,116,19.4,0,3.7,'USDA',1],['Chicken curry cut, raw (meat only, no skin)','100 g',100,119,21.4,0,3.1,'USDA',1],
+['Chicken mince (keema), raw','100 g',100,143,17.4,0,8.1,'USDA',1],['Egg, whole, raw','1 large',50,72,6.3,0.4,4.8,'USDA',1],
+['Mutton (goat meat), raw, lean','100 g',100,109,20.6,0,2.3,'USDA',1],['Prawns / shrimp, raw','100 g',100,85,20.1,0,0.5,'USDA',1],
+['Rohu fish, raw','100 g',100,102,19.7,0,2.4,'IFCT',1],['Catla (katla) fish, raw','100 g',100,94,17.9,0,2.2,'IFCT',1],
+['Surmai (king mackerel) fish, raw','100 g',100,105,20.3,0,2,'USDA',1],['Tilapia fish, raw','100 g',100,96,20.1,0,1.7,'USDA',1],
+['Salmon fish, raw (farmed)','100 g',100,208,20.4,0,13.4,'USDA',1],
+['Rice, white / basmati, raw','100 g',100,356,7.9,81,0.5,'IFCT',1],['Rice, brown, raw (uncooked)','100 g',100,367,7.5,76.2,3.2,'USDA',1],
+['Poha (rice flakes), raw','100 g',100,354,7.4,80.2,1.1,'IFCT',1],['Atta (whole wheat flour), raw','100 g',100,320,10.6,75.5,1.5,'IFCT',1],
+['Maida (all-purpose flour), raw','100 g',100,364,10.3,76.3,1,'USDA',1],['Besan (chickpea flour), raw','100 g',100,387,22.4,57.8,6.7,'USDA',1],
+['Suji / rava (semolina), raw','100 g',100,360,12.7,72.8,1.1,'USDA',1],['Dalia (broken wheat), raw','100 g',100,342,12.3,75.9,1.3,'USDA',1],
+['Ragi (finger millet), raw','100 g',100,321,7.2,78,1.9,'IFCT',1],['Bajra (pearl millet), raw','100 g',100,348,11,73.3,5.4,'IFCT',1],
+['Jowar (sorghum), raw','100 g',100,334,10,77.9,1.7,'IFCT',1],['Quinoa, raw (uncooked)','100 g',100,368,14.1,64.2,6.1,'USDA',1],
+['Pasta, raw (dry)','100 g',100,371,13,74.7,1.5,'USDA',1],
+['Toor / arhar dal, raw','100 g',100,331,21.7,64.3,1.6,'IFCT',1],['Moong dal (split), raw','100 g',100,326,23.9,62,1.4,'IFCT',1],
+['Masoor dal, raw','100 g',100,322,24.4,63,0.8,'IFCT',1],['Chana dal, raw','100 g',100,329,21.6,61.9,5.3,'IFCT',1],
+['Urad dal, raw','100 g',100,324,23.1,62.9,1.7,'IFCT',1],['Moong (whole green gram), raw','100 g',100,347,23.9,62.6,1.2,'USDA',1],
+['Kabuli chana (chickpeas), raw','100 g',100,378,20.5,63,6,'USDA',1],['Rajma (kidney beans), raw','100 g',100,337,22.5,61.3,1.1,'USDA',1],
+['Soybeans, raw','100 g',100,446,36.5,30.2,19.9,'USDA',1],['Peanuts, raw','100 g',100,567,25.8,16.1,49.2,'USDA',1],
+['Potato, raw','100 g',100,77,2.1,17.5,0.1,'USDA',1],['Sweet potato, raw','100 g',100,86,1.6,20.1,0.1,'USDA',1],
+['Onion, raw','100 g',100,40,1.1,9.3,0.1,'USDA',1],['Spinach (palak), raw','100 g',100,23,2.9,3.6,0.4,'USDA',1]];
+const RAWPOP=['Chicken breast, raw (boneless, skinless)','Chicken curry cut, raw (meat only, no skin)','Rice, white / basmati, raw','Atta (whole wheat flour), raw','Toor / arhar dal, raw','Egg, whole, raw'];
+const isRaw=x=>!!x.raw||/\braw\b/i.test(x.n);
+const gramServ=x=>!!(x&&x.g&&/^[\d.]+ g$/.test(x.s||''));
 let DB={rows:[],pop:[]};try{DB=JSON.parse($('#fooddb').textContent)}catch(e){}
-const FOODS=BASIC.map(a=>({n:a[0],s:a[1],g:a[2],k:a[3],p:a[4],c:a[5],f:a[6],src:a[7]})).concat(DB.rows.map(r=>({n:r[0],s:'1 '+r[1],g:r[2],k:r[3],p:r[4],c:r[5],f:r[6],src:'INDB'})));
-const POP=DB.pop.map(i=>i+BASIC.length).concat([1,5,11,7,13,28,31,22,0]);
-const SRC={USDA:'USDA FoodData Central',INDB:'Indian Nutrient Databank (2024)',Label:'Typical pack label',AI:'Claude estimate',Mine:'Your own entry'};
-const servingTxt=x=>x.s+(x.g?` (${r1(x.g)} g)`:'');
-const SYN={chole:['chole','channa','chana','chickpea'],chana:['chana','channa','chickpea','chole'],channa:['channa','chana','chickpea'],rajma:['rajma','kidney'],curd:['curd','dahi','yogurt'],dahi:['dahi','curd','yogurt'],bhindi:['bhindi','okra'],aloo:['aloo','potato'],gobi:['gobi','gobhi','cauliflower'],gobhi:['gobhi','cauliflower'],roti:['roti','chapati'],chapati:['chapati','roti'],biryani:['biryani','biriyani'],khichdi:['khichdi','khichri','khitchdi'],paratha:['paratha','parantha'],sabzi:['sabzi','sabji','subji'],egg:['egg','anda'],anda:['anda','egg'],chai:['chai','tea'],tea:['tea','chai'],baingan:['baingan','brinjal','eggplant'],palak:['palak','spinach'],matar:['matar','pea'],keema:['keema','minced'],sambhar:['sambar'],kadhi:['kadhi','kadi'],puri:['puri','poori'],poori:['poori','puri'],vada:['vada','vadai'],murgh:['murgh','chicken']};
+const BASE=BASIC.concat(RAW);
+const FOODS=BASE.map(a=>({n:a[0],s:a[1],g:a[2],k:a[3],p:a[4],c:a[5],f:a[6],src:a[7],raw:!!a[8]})).concat(DB.rows.map(r=>({n:r[0],s:'1 '+r[1],g:r[2],k:r[3],p:r[4],c:r[5],f:r[6],src:'INDB'})));
+const POP=DB.pop.map(i=>i+BASE.length).concat([1,5,11,7,13,28,31,22,0]);
+const SRC={USDA:'USDA FoodData Central',INDB:'Indian Nutrient Databank (2024)',IFCT:'Indian Food Composition Tables 2017 (ICMR-NIN)',Label:'Typical pack label',AI:'Claude estimate',Mine:'Your own entry'};
+const servingTxt=x=>x.s+(x.g&&!/^[\d.]+ g$/.test(x.s)?` (${r1(x.g)} g)`:'');
+const SYN={raw:['raw','uncooked'],uncooked:['raw','uncooked'],kacha:['raw'],moong:['moong','mung','green gram'],mung:['mung','moong'],toor:['toor','arhar','pigeon'],arhar:['arhar','toor'],tur:['toor','arhar'],masoor:['masoor','lentil'],lentil:['lentil','masoor'],urad:['urad','black gram'],mutton:['mutton','goat'],goat:['goat','mutton'],atta:['atta','wheat flour'],suji:['suji','sooji','rava','semolina'],sooji:['suji','sooji','rava','semolina'],rava:['rava','suji','semolina'],semolina:['semolina','suji','rava'],poha:['poha','rice flakes'],dalia:['dalia','daliya','broken wheat','bulgur'],daliya:['dalia','daliya','broken wheat'],ragi:['ragi','nachni','finger millet'],nachni:['nachni','ragi'],bajra:['bajra','pearl millet'],jowar:['jowar','sorghum'],prawn:['prawn','shrimp'],prawns:['prawn','shrimp'],shrimp:['shrimp','prawn'],surmai:['surmai','king mackerel'],katla:['katla','catla'],catla:['catla','katla'],besan:['besan','chickpea flour','gram flour'],maida:['maida','all-purpose'],chole:['chole','channa','chana','chickpea'],chana:['chana','channa','chickpea','chole'],channa:['channa','chana','chickpea'],rajma:['rajma','kidney'],curd:['curd','dahi','yogurt'],dahi:['dahi','curd','yogurt'],bhindi:['bhindi','okra'],aloo:['aloo','potato'],gobi:['gobi','gobhi','cauliflower'],gobhi:['gobhi','cauliflower'],roti:['roti','chapati'],chapati:['chapati','roti'],biryani:['biryani','biriyani'],khichdi:['khichdi','khichri','khitchdi'],paratha:['paratha','parantha'],sabzi:['sabzi','sabji','subji'],egg:['egg','anda'],anda:['anda','egg'],chai:['chai','tea'],tea:['tea','chai'],baingan:['baingan','brinjal','eggplant'],palak:['palak','spinach'],matar:['matar','pea'],keema:['keema','minced'],sambhar:['sambar'],kadhi:['kadhi','kadi'],puri:['puri','poori'],poori:['poori','puri'],vada:['vada','vadai'],murgh:['murgh','chicken']};
 function search(q,list){
  const ws=q.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!ws.length)return[];
  const alts=ws.map(w=>SYN[w]||[w]);
  return list.map(x=>{const n=x.n.toLowerCase();if(!alts.every(a=>a.some(w=>n.includes(w))))return null;let s=0;const a0=alts[0];
-  if(a0.some(w=>n.startsWith(w)))s+=4;else if(a0.some(w=>new RegExp('(^|[^a-z])'+w.replace(/[^a-z0-9]/g,'')).test(n)))s+=2;if(x.src!=='INDB')s+=.5;return[x,s-n.length/120]}).filter(Boolean).sort((a,b)=>b[1]-a[1]).slice(0,60).map(a=>a[0]);
+  if(a0.some(w=>n.startsWith(w)))s+=4;else if(a0.some(w=>new RegExp('(^|[^a-z])'+w.replace(/[^a-z0-9]/g,'')).test(n)))s+=2;if(x.src!=='INDB')s+=.5;if(x.raw&&ws.some(w=>w==='raw'||w==='uncooked'||w==='kacha'))s+=5;if(alts.slice(1).some(a=>a.some(w=>n.startsWith(w))))s+=1;return[x,s-n.length/120]}).filter(Boolean).sort((a,b)=>b[1]-a[1]).slice(0,60).map(a=>a[0]);
 }
-const EMO=[[/\btea\b|chai|kehwa/i,'🍵'],[/coffee|espresso/i,'☕'],[/ice cream|kulfi/i,'🍨'],[/cake|gateau|pastry|muffin|brownie/i,'🍰'],[/cookie|biscuit|nankhatai/i,'🍪'],
+const EMO=[[/(flour|atta|semolina|dalia|millet|quinoa|sorghum|oats)\b.*\braw\b/i,'🌾'],[/(dal|moong|chana|rajma|beans|chickpeas|soybeans)\b.*\braw\b/i,'🫘'],[/\btea\b|chai|kehwa/i,'🍵'],[/coffee|espresso/i,'☕'],[/ice cream|kulfi/i,'🍨'],[/cake|gateau|pastry|muffin|brownie/i,'🍰'],[/cookie|biscuit|nankhatai/i,'🍪'],
 [/ladoo|laddu|burfi|barfi|halwa|kheer|payasam|jamun|jalebi|rasgulla|pudding|custard|peda|sandesh|chikki|fudge|souffle|\bpie\b|tart|sweet rice|shrikhand|mousse/i,'🍮'],
 [/lassi|milk|shake|smoothie|nog|chaas|chhach/i,'🥛'],[/juice|sharbat|sherbet|panna|drink|cooler|lemonade|punch|cola|soda/i,'🧃'],[/beer|wine/i,'🍺'],
 [/egg|omelet|anda\b/i,'🥚'],[/chicken|murgh/i,'🍗'],[/mutton|lamb|keema|meat|kebab|kabab|beef|pork|gushtaba/i,'🍖'],[/fish|prawn|shrimp|machli|tuna|salmon/i,'🐟'],
@@ -335,7 +364,7 @@ const EMO=[[/\btea\b|chai|kehwa/i,'🍵'],[/coffee|espresso/i,'☕'],[/ice cream
 [/pasta|spaghetti|macaroni|noodle|chowmein|maggi|lasagne/i,'🍝'],[/soup|stew|rasam/i,'🍲'],[/salad|chaat|sprout/i,'🥗'],
 [/dal|sambar|rajma|chana|channa|chole|lentil|bean|kadhi/i,'🍛'],[/poha|upma|daliya|porridge|oats|muesli|cereal|flakes|murmura/i,'🥣'],
 [/banana/i,'🍌'],[/apple/i,'🍎'],[/mango/i,'🥭'],[/orange|mosambi/i,'🍊'],[/grape/i,'🍇'],[/watermelon/i,'🍉'],[/pineapple/i,'🍍'],[/papaya|guava|chikoo|pomegranate|fruit|date/i,'🍑'],
-[/avocado/i,'🥑'],[/broccoli|spinach|palak|saag|methi|greens|cucumber/i,'🥬'],[/tomato/i,'🍅'],[/carrot/i,'🥕'],[/potato|aloo/i,'🥔'],
+[/avocado/i,'🥑'],[/broccoli|spinach|palak|saag|methi|greens|cucumber/i,'🥬'],[/tomato/i,'🍅'],[/onion/i,'🧅'],[/carrot/i,'🥕'],[/potato|aloo/i,'🥔'],
 [/peanut|almond|nut|cashew|walnut|makhana|lotus/i,'🥜'],[/oil|ghee|butter/i,'🧈'],[/honey|sugar|jaggery/i,'🍯'],[/chocolate|protein bar/i,'🍫'],[/whey|protein/i,'💪'],
 [/curry|sabzi|sabji|subji|masala|korma|bhaji|bhujia|kofta|gobhi|bhindi|baingan|matar|kurma|fry/i,'🍛']];
 const emo=n=>{for(const[r,e]of EMO)if(r.test(n))return e;return'🍽️'};
@@ -543,7 +572,7 @@ function viewToday(){
  const wt=S.w[k],tr=weekRate(),h=d.h||{},st=streak();
  const meals=MEALS.map((mn,i)=>{const es=d.e.filter(e=>e.m===i),mk=es.reduce((a,e)=>a+e.k*e.q,0);
   return`<div class="ml"><div class="mh">${emoChip(mn,MEMO[i])}<h3>${mn}</h3><span class="k">${mk?fmt(mk)+' kcal':''}</span><button class="mini-add" data-act="add" data-m="${i}" aria-label="Add to ${mn}">+</button></div>
-  ${es.map(e=>`<button class="ent" data-act="edit" data-id="${esc(e.id)}"><span class="n"><b>${esc(e.n)}</b><small>${e.q!==1?esc(+e.q.toFixed(2))+' × ':''}${esc(e.s||'1 serving')} · P ${fmt(e.p*e.q)} C ${fmt(e.c*e.q)} F ${fmt(e.f*e.q)}</small></span><span class="kc">${fmt(e.k*e.q)}</span></button>`).join('')}</div>`}).join('');
+  ${es.map(e=>`<button class="ent" data-act="edit" data-id="${esc(e.id)}"><span class="n"><b>${esc(e.n)}</b><small>${e.u==='g'&&e.g?fmt(e.q*e.g)+' g':(e.q!==1?esc(+e.q.toFixed(2))+' × ':'')+esc(e.s||'1 serving')} · P ${fmt(e.p*e.q)} C ${fmt(e.c*e.q)} F ${fmt(e.f*e.q)}</small></span><span class="kc">${fmt(e.k*e.q)}</span></button>`).join('')}</div>`}).join('');
  const H=[['pro','💪','Hit your protein',`${fmt(T.pro)} g`,t.p>=T.pro-5,1],['cal','🔥','Within calories',`${fmt(T.kcal)} kcal`,d.e.length>0&&t.k<=T.kcal+50&&(S.profile.goal!=='gain'||t.k>=T.kcal-150),1],['wt','⚖️','Weighed in','Morning, before food',wt!=null,1],
   ['steps','👟',`${fmt(T.steps)}+ steps`,'Tap when done',!!h.steps],['lift','🏋️','Strength training','Or a planned rest day',!!h.lift],['sleep','😴','7+ hours of sleep','Tap when done',!!h.sleep],['water','💧',`${T.water} L of water`,'Tap when done',!!h.water]];
  const done=H.filter(x=>x[4]).length;
@@ -672,7 +701,7 @@ function viewPlan(){
  <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Paluch+2022+daily+steps+all-cause+mortality+meta-analysis">Paluch et al., 2022</a>: the health benefits of daily steps.</li>
  <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Hall+2008+required+energy+deficit+per+unit+weight+loss">Hall, 2008</a>: 7,700 kcal per kg is a good average, not exact; the first weeks drop faster from water.</li>
  <li><a href="https://www.dietaryguidelines.gov/">Dietary Guidelines for Americans</a>: fat at 20–35% of calories, fibre at 14 g per 1,000 kcal.</li>
- <li>Food values: <a href="https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-">Indian Nutrient Databank (INDB, 2024)</a>, built on ICMR-NIN's Indian Food Composition Tables, for ${DB.rows.length} Indian dishes; <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a> for basics, fruit, nuts and fried snacks.</li></ol>
+ <li>Food values: <a href="https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-">Indian Nutrient Databank (INDB, 2024)</a>, built on ICMR-NIN's Indian Food Composition Tables, for ${DB.rows.length} Indian dishes; <a href="https://github.com/ifct2017">Indian Food Composition Tables 2017</a> (ICMR-NIN) for raw rice, atta, dals, millets, poha, rohu and catla; <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a> for basics, raw meat, fish and other raw ingredients, fruit, nuts and fried snacks.</li></ol>
  <p class="note" style="margin-bottom:0">Estimates, not medical advice. If you're under 18, pregnant or breastfeeding, have a medical condition, or have a history of disordered eating, talk to a doctor before dieting.</p></div>
  </section>`;
 }
@@ -733,18 +762,18 @@ function closeSheet(){$('#sheet').classList.remove('on');document.body.style.ove
 function openAdd(m){ctx={mode:'add',m:m==null?defMeal():m,tab:'search',q:'',sel:null,qty:1,unit:'srv',ai:null,list:[]};drawSheet();openSheet();if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const i=$('#q');i&&i.focus()},80)}
 const foodRow=(x,i)=>`<button class="ri" data-act="pick" data-i="${i}">${emoChip(x.n)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(servingTxt(x))} · P ${r1(x.p)} C ${r1(x.c)} F ${r1(x.f)}</small></span><span class="kc">${fmt(x.k)}</span></button>`;
 const miniHTML=(x,q)=>`<span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${r1(x.p*q)}</b> g</span><span>C <b>${r1(x.c*q)}</b> g</span><span>F <b>${r1(x.f*q)}</b> g</span>`;
-const stepper=()=>{const gm=ctx.unit==='g'&&ctx.sel&&ctx.sel.g;const tg=ctx.mode==='add'&&ctx.sel&&ctx.sel.g;return`<div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap">${tg?'':'<span class="lb">Servings</span>'}${tg?`<div class="seg" style="width:200px;margin:14px 0 8px"><button type="button" class="${gm?'':'on'}" data-act="unit" data-u="srv">Servings</button><button type="button" class="${gm?'on':''}" data-act="unit" data-u="g">Grams</button></div>`:''}</div>
+const stepper=()=>{const gm=ctx.unit==='g'&&ctx.sel&&ctx.sel.g;const tg=ctx.sel&&ctx.sel.g;return`<div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap">${tg?'':'<span class="lb">Servings</span>'}${tg?`<div class="seg" style="width:200px;margin:14px 0 8px"><button type="button" class="${gm?'':'on'}" data-act="unit" data-u="srv">Servings</button><button type="button" class="${gm?'on':''}" data-act="unit" data-u="g">Grams</button></div>`:''}</div>
  <div class="step"><button type="button" data-act="qty" data-d="-1" aria-label="Less">−</button><input type="text" inputmode="decimal" id="qty" value="${gm?Math.round(ctx.qty*ctx.sel.g):+ctx.qty.toFixed(2)}" aria-label="${gm?'Grams':'Servings'}"><button type="button" data-act="qty" data-d="1" aria-label="More">+</button></div>`};
-function selPanel(){const x=ctx.sel;return`<div class="selp"><div style="display:flex;gap:12px;align-items:center">${emoChip(x.n)}<div><b>${esc(x.n)}</b><div class="note">${esc(servingTxt(x))} per serving · ${esc(SRC[x.src]||'')}</div></div></div>${stepper()}<div class="mini">${miniHTML(x,ctx.qty)}</div>
+function selPanel(){const x=ctx.sel;return`<div class="selp"><div style="display:flex;gap:12px;align-items:center">${emoChip(x.n)}<div><b>${esc(x.n)}</b><div class="note">${esc(servingTxt(x))} per serving · ${esc(SRC[x.src]||'')}</div></div></div>${isRaw(x)&&gramServ(x)?`<p class="rawtip">⚖️ Weigh it raw, before cooking${/chicken|mutton|fish|prawn/i.test(x.n)?'. On the bone? Weigh only the meat, or the number runs high.':', and log the raw weight even if you eat it cooked.'}</p>`:''}${stepper()}<div class="mini">${miniHTML(x,ctx.qty)}</div>
  <button class="btn or wide" style="margin-top:12px" data-act="addSel">Add to ${MEALS[ctx.m]}</button></div>`}
 function searchHTML(){
  const q=ctx.q.trim(),R=recents(),M=S.myFoods.map(x=>Object.assign({src:'Mine'},x));
  ctx.list=[];const add=x=>{ctx.list.push(x);return foodRow(x,ctx.list.length-1)};
  let h=ctx.sel?selPanel():'';
  if(!q){
-  h+=`<div class="res">${R.length?`<div class="sec">Recent</div>${R.map(add).join('')}`:''}${M.length?`<div class="sec">My foods</div>${M.slice(0,12).map(add).join('')}`:''}<div class="sec">Popular</div>${POP.map(i=>FOODS[i]).filter(Boolean).map(add).join('')}<p class="note">Search ${fmt(FOODS.length)} foods, including ${fmt(DB.rows.length)} Indian dishes.</p></div>`;
+  h+=`<div class="res">${R.length?`<div class="sec">Recent</div>${R.map(add).join('')}`:''}${M.length?`<div class="sec">My foods</div>${M.slice(0,12).map(add).join('')}`:''}<div class="sec">Raw, weigh before cooking</div>${RAWPOP.map(n=>FOODS.find(x=>x.n===n)).filter(Boolean).map(add).join('')}<button type="button" class="chip rawall" data-act="rawall">🥩 All ${RAW.length} raw foods</button><div class="sec">Popular</div>${POP.map(i=>FOODS[i]).filter(Boolean).map(add).join('')}<p class="note">Search ${fmt(FOODS.length)} foods, including ${fmt(DB.rows.length)} Indian dishes and ${RAW.length} raw ingredients.</p></div>`;
  }else{
-  const m=search(q,M),f=search(q,FOODS);
+  const m=search(q,M),f=/^(raw|uncooked|kacha)$/i.test(q)?FOODS.filter(x=>x.raw):search(q,FOODS);
   h+=`<div class="res">${m.length?`<div class="sec">My foods</div>${m.map(add).join('')}`:''}${f.length?`<div class="sec">${f.length>=60?'Top matches':'Matches'}</div>${f.map(add).join('')}`:''}${!m.length&&!f.length?`<p class="empty">No match for “${esc(q)}”. ${sampleFn?'Try “Describe it”, or enter':'Enter'} the numbers from the label.</p>`:''}</div>`;
  }
  return h;
@@ -785,14 +814,14 @@ function drawSheet(){
 }
 const redraw=()=>{const sr=$('#sr');if(ctx&&ctx.mode==='add'&&ctx.tab==='search'&&sr)sr.innerHTML=searchHTML();else drawSheet()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function addEntries(list){const d=getDay(viewDate);for(const x of list)d.e.push({id:uid(),n:x.n,s:x.g?servingTxt(x):(x.s||''),k:+x.k||0,p:+x.p||0,c:+x.c||0,f:+x.f||0,q:x.q||1,m:ctx.m,src:x.src||'Mine',t:Date.now()});touch(monthOf(viewDate))}
+function addEntries(list){const d=getDay(viewDate);for(const x of list){const o={id:uid(),n:x.n,s:x.g?servingTxt(x):(x.s||''),k:+x.k||0,p:+x.p||0,c:+x.c||0,f:+x.f||0,q:x.q||1,m:ctx.m,src:x.src||'Mine',t:Date.now()};if(x.g){o.g=+x.g;if(x.u==='g')o.u='g'}d.e.push(o)}touch(monthOf(viewDate))}
 async function shrink(f){try{const bm=await createImageBitmap(f),sc=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch(e){return f}}
 async function aiGo(){
  const tx=($('#ai-t')||{}).value||'';ctx.aiText=tx;
  if(!tx.trim()&&!aiFile){ctx.ai={err:'Describe your food or add a photo first.'};drawSheet();return}
  ctx.ai={busy:true};drawSheet();const my=ctx;
  const prompt=`You estimate nutrition for a food-logging app used in India. Food eaten: """${tx.trim()||'(see photo)'}"""${aiFile?' A photo of the meal is attached.':''}
-Rules: split into separate foods; use the portions stated, otherwise typical Indian home portions (1 katori ≈ 150 ml, 1 roti ≈ 35–40 g); base values on the Indian Food Composition Tables (ICMR-NIN), the Indian Nutrient Databank or USDA FoodData Central; include cooking oil, ghee or butter where the dish normally uses it; kcal as whole numbers, grams to one decimal.
+Rules: split into separate foods; use the portions stated, otherwise typical Indian home portions (1 katori ≈ 150 ml, 1 roti ≈ 35–40 g); base values on the Indian Food Composition Tables (ICMR-NIN), the Indian Nutrient Databank or USDA FoodData Central; if a weight is given as raw or uncooked (e.g. 200 g raw chicken, 60 g rice uncooked), use raw values for that weight; include cooking oil, ghee or butter where the dish normally uses it; kcal as whole numbers, grams to one decimal.
 Reply with JSON only, no prose: {"items":[{"name":"string","portion":"string","kcal":0,"protein":0,"carbs":0,"fat":0}],"note":"one short sentence on assumptions"}`;
  try{
   const opts={modelTier:'default'};if(aiFile&&canImg)opts.images=[await shrink(aiFile)];
@@ -824,15 +853,16 @@ document.addEventListener('click',async ev=>{
  else if(act==='hab'){const d=getDay(viewDate),h=a.dataset.h;d.h=d.h||{};d.h[h]=!d.h[h];if(d.h[h])popHab=h;touch(monthOf(viewDate));render()}
  else if(act==='meal'){ctx.m=+a.dataset.m;if(ctx.tab==='ai')ctx.aiText=($('#ai-t')||{}).value||ctx.aiText;if(ctx.mode==='edit'||ctx.tab!=='search')drawSheet();else{const q=$('#q');drawSheet();const n=$('#q');if(n&&q)n.value=ctx.q}}
  else if(act==='tab'){if(ctx.tab==='ai')ctx.aiText=($('#ai-t')||{}).value||ctx.aiText;ctx.tab=a.dataset.t;drawSheet()}
- else if(act==='pick'){ctx.sel=ctx.list[+a.dataset.i];ctx.qty=1;ctx.unit='srv';redraw();const p=$('#sb .selp');p&&p.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
+ else if(act==='rawall'){ctx.q='raw';ctx.sel=null;const i=$('#q');if(i)i.value='raw';redraw()}
+ else if(act==='pick'){ctx.sel=ctx.list[+a.dataset.i];ctx.qty=1;ctx.unit=gramServ(ctx.sel)?'g':'srv';redraw();const p=$('#sb .selp');p&&p.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
  else if(act==='unit'){ctx.qty=curQty();ctx.unit=a.dataset.u;redraw()}
  else if(act==='qty'){const q=curQty(),gm=ctx.unit==='g'&&ctx.sel&&ctx.sel.g;if(gm){const g=Math.max(5,Math.round(q*ctx.sel.g/5)*5+ +a.dataset.d*10);ctx.qty=g/ctx.sel.g}else ctx.qty=Math.max(0.25,Math.round((q+ +a.dataset.d*.25)*4)/4);redraw()}
- else if(act==='addSel'){ctx.qty=curQty();addEntries([Object.assign({},ctx.sel,{q:ctx.qty})]);const n=ctx.sel.n;closeSheet();toast(`Added ${n} ${emo(n)}`)}
+ else if(act==='addSel'){ctx.qty=curQty();addEntries([Object.assign({},ctx.sel,{q:ctx.qty,u:ctx.unit==='g'&&ctx.sel.g?'g':undefined})]);const n=ctx.sel.n;closeSheet();toast(`Added ${n} ${emo(n)}`)}
  else if(act==='aiGo')aiGo();
  else if(act==='aiDrop'){ctx.aiText=($('#ai-t')||{}).value||ctx.aiText;ctx.ai.items.splice(+a.dataset.i,1);drawSheet()}
  else if(act==='aiAdd'){const it=ctx.ai.items;addEntries(it);closeSheet();toast(`Added ${it.length} item${it.length>1?'s':''} ✨`)}
- else if(act==='edit'){const e=(S.days[viewDate]||{e:[]}).e.find(x=>x.id===a.dataset.id);if(!e)return;ctx={mode:'edit',id:e.id,m:e.m,qty:e.q,unit:'srv'};drawSheet();openSheet()}
- else if(act==='saveEdit'){const q=curQty();const e=S.days[viewDate].e.find(x=>x.id===ctx.id);if(e){e.q=q>0?q:ctx.qty;e.m=ctx.m;touch(monthOf(viewDate))}closeSheet()}
+ else if(act==='edit'){const e=(S.days[viewDate]||{e:[]}).e.find(x=>x.id===a.dataset.id);if(!e)return;ctx={mode:'edit',id:e.id,m:e.m,qty:e.q,unit:e.u==='g'&&e.g?'g':'srv',sel:e.g?{g:e.g}:null};drawSheet();openSheet()}
+ else if(act==='saveEdit'){const q=curQty();const e=S.days[viewDate].e.find(x=>x.id===ctx.id);if(e){e.q=q>0?q:ctx.qty;e.m=ctx.m;if(e.g){if(ctx.unit==='g')e.u='g';else delete e.u}touch(monthOf(viewDate))}closeSheet()}
  else if(act==='del'){const k=viewDate,d=S.days[k],i=d.e.findIndex(x=>x.id===ctx.id);if(i<0)return;const [e]=d.e.splice(i,1);touch(monthOf(k));closeSheet();toast(`Deleted ${e.n}`,()=>{getDay(k).e.splice(i,0,e);touch(monthOf(k));render()})}
  else if(act==='wdel'){const k=a.dataset.k,v=S.w[k];delete S.w[k];touch('weights');render();toast('Weight deleted',()=>{S.w[k]=v;touch('weights');render()})}
  else if(act==='range'){chartRange=+a.dataset.r;render()}

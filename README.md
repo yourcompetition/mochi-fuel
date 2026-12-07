@@ -9,7 +9,8 @@ On iPhone, open the link in Safari, tap **Share**, then **Add to Home Screen**. 
 ## What it does
 
 - **Targets:** daily calories, protein, carbs, fat, fibre, water and steps from your age, height, weight, activity and goal.
-- **Food log:** about 790 foods, including 728 Indian dishes with real portions (katori, plate, idli). Search understands Hinglish (chole, dahi, aloo). Enter servings or grams, or type your own numbers.
+- **Food log:** about 830 foods, including 728 Indian dishes with real portions (katori, plate, idli). Search understands Hinglish (chole, dahi, aloo). Enter servings or grams, or type your own numbers.
+- **Raw ingredients by weight:** 40 raw foods per 100 g, such as raw chicken, mutton, rohu, rice, atta, dals, millets and poha. Weigh them before cooking and log the grams. Search "raw" to see them all.
 - **Weight:** daily weigh-ins, a smoothed trend line, weekly rate and an estimate of weeks to your goal.
 - **Measured burn:** after about 2 weeks of logging, it compares what you ate with how your weight moved to estimate your real daily burn.
 - **Daily habits:** protein, calories, weigh-in, steps, training, sleep and water.
@@ -35,6 +36,8 @@ The app's Plan tab shows the working for your own numbers and links each source.
 ## Food data
 
 - **Indian dishes:** derived from the [Indian Nutrient Databank (INDB)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-), which is built on the ICMR-NIN Indian Food Composition Tables. Entries whose values didn't add up (for example, all the frying oil counted, or raw weights) were left out.
+- **Raw rice, atta, dals, millets, poha, rohu and catla:** [Indian Food Composition Tables 2017](https://github.com/ifct2017) (ICMR-NIN). Energy is converted from kJ, and carbs include fibre so they match the USDA figures.
+- **Raw chicken, mutton, fish, eggs, flours, whole pulses and vegetables:** [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy).
 - **Basics, fruit, nuts and fried snacks (samosa, puri, medu vada):** [USDA FoodData Central](https://fdc.nal.usda.gov/).
 - **Milk, whey, paneer, soya chunks and protein bars:** typical Indian pack labels.
 
