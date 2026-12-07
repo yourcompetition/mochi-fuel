@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff" id="tc">
+<meta name="description" content="Log weight and food, and get research-based calorie, protein, carb and fat targets for fat loss, maintenance or muscle gain.">
+<meta name="apple-mobile-web-app-title" content="Mochi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Mochi Fuel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful daily coach with exact numbers
+   IDEA a bento board of pastel food-label tiles, like stickers on a fridge door
+   PICTURE the orange calorie tile counting up, Mochi in the coach tile, pastel macro columns filling
+   COLOUR white or black ground; orange, cream, butter yellow, mint, pastel blue/pink/green, forest green
+   TYPE Inter Tight for big numbers, Lexend for everything else
+   LAYOUT two-column bento on the phone with a floating dark tab bar; centred 480px column on a laptop */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#121212,#f3f3f3);--mute:light-dark(#75716b,#9d9d9d);
+--panel:light-dark(#f4f1ec,#151515);--line:light-dark(#e6e0d7,#2b2b2b);--field:light-dark(#ffffff,#1f1f1f);
+--outside:light-dark(#f7dbe8,#0a0a0a);--nav:light-dark(#121212,#1d1d1f);--chip:light-dark(#ebe6de,#262626);
+--orange:#ff6b1f;--cream:#f3eee4;--yellow:#ffdf6e;--teal:#bfe4e1;--blue:#8fdcf4;--pink:#f9a8dc;--green:#a9e98a;--forest:#0f4a2f;--peach:#ffc8b2;--lilac:#d9cbff;
+--over:light-dark(#c8102e,#ff6b81);--ok:#2f8f1d;--spring:cubic-bezier(.2,.9,.25,1.15);--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--outside);color:var(--ink);font:16px/1.45 Lexend,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background-color .35s ease}
+#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);padding-bottom:calc(108px + env(safe-area-inset-bottom,0px));transition:background-color .35s ease,color .35s ease}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:30px}h2{font-size:20px}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.num{font-family:"Inter Tight",Lexend,sans-serif;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.pad{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:10px}
+.brand{font:800 26px/1 "Inter Tight",sans-serif;letter-spacing:-.04em}
+.brand span{color:var(--orange)}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);display:grid;place-items:center;flex:none;transition:transform .3s var(--spring),background-color .35s}
+.ib:active{transform:scale(.9)}
+.ib svg{width:22px;height:22px;transition:transform .5s var(--spring)}
+.ib.spin svg{transform:rotate(-200deg) scale(.9)}
+.sub{color:var(--mute);font-size:15px;margin:4px 0 0}
+/* week strip */
+.wk{margin-bottom:12px}
+.wkh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.wkh b{font-weight:600;font-size:15px}
+.wkh div{display:flex;gap:4px}
+.sm{width:36px;height:36px;border-radius:50%;border:0;background:transparent;font-size:20px;display:grid;place-items:center;color:var(--ink)}
+.sm:disabled{opacity:.25}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.day{border:0;background:none;padding:2px 0;display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.day i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--ink);background:var(--chip);transition:transform .35s var(--spring),background-color .3s}
+.day.ok i{background:var(--yellow);color:#121212}.day.over i{background:var(--pink);color:#121212}.day.under i{background:var(--blue);color:#121212}
+.day.sel{color:var(--ink);font-weight:700}
+.day.sel i{background:var(--ink);color:var(--bg);transform:scale(1.08)}
+.day:disabled{opacity:.35}
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.span{grid-column:1/-1}
+.t{border-radius:28px;padding:16px;position:relative;overflow:hidden;overflow:clip;color:#121212;border:0;text-align:left;display:block;width:100%}
+button.t{transition:transform .35s var(--spring)}
+button.t:active{transform:scale(.97)}
+.lab{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.7}
+.cal{background:var(--orange);padding:18px 18px 16px}
+.cal .big{font-size:clamp(58px,18vw,80px);line-height:.95;margin-top:10px;display:block}
+.cal .of{font-size:15px;opacity:.78;margin-top:4px}
+.cal .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;font-size:14px;font-weight:600}
+.trk{height:10px;border-radius:6px;background:rgba(0,0,0,.14);overflow:hidden;margin-top:8px}
+.trk i{display:block;height:100%;border-radius:6px;background:#121212;width:0;transition:width .9s var(--ease)}
+.cal.over .trk i{background:#7a0a00}
+.cream{background:var(--cream)}
+.mid{font-size:clamp(36px,11vw,46px);line-height:1;margin-top:10px;display:block}
+.cream .trk i{background:#2aa7d6}
+.log{background:var(--yellow);display:flex;flex-direction:column;justify-content:space-between;min-height:150px}
+.plus{width:40px;height:40px;border-radius:50%;background:#121212;color:#fff;display:grid;place-items:center;font-size:24px;line-height:1;transition:transform .4s var(--spring)}
+button.log:active .plus{transform:rotate(90deg)}
+.log b{font-size:19px;font-weight:600;display:block}
+.log small{font-size:13px;opacity:.7}
+.coach{background:var(--teal);display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:14px 16px 14px 10px}
+.coach p{margin:0;font-size:17px;line-height:1.35;font-weight:500}
+.pill{display:inline-block;font-size:12px;font-weight:600;background:rgba(0,0,0,.08);border-radius:20px;padding:3px 10px;margin-bottom:6px}
+.mochi{width:100%;height:auto;display:block;overflow:visible}
+@media (prefers-reduced-motion:no-preference){.mochi .bob{animation:bob 2.8s ease-in-out infinite;transform-origin:60px 108px}.mochi .eyes{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}}
+@keyframes bob{50%{transform:translateY(-4px) scale(1.02,.98)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.panel{background:var(--panel);color:var(--ink);transition:background-color .35s,color .35s}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bpill{min-height:38px;border-radius:20px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;padding:0 16px;white-space:nowrap;transition:transform .3s var(--spring)}
+.bpill:active{transform:scale(.95)}
+.cnt{font-size:13px;font-weight:600;background:var(--chip);border-radius:20px;padding:4px 10px;white-space:nowrap}
+.macs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.col{position:relative;height:150px;border-radius:22px;background:color-mix(in srgb,var(--c) 32%,#fff);overflow:hidden;color:#121212}
+.col i{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:22px;transition:height 1s var(--ease)}
+.col span{position:absolute;left:10px;right:8px;bottom:10px;font-size:12px;line-height:1.25;color:#121212}
+.col b{display:block;font:800 22px/1.05 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.wt{background:var(--forest);color:#eaf6ee}
+.wt .mid{font-size:34px}
+.wt small{font-size:13px;opacity:.8;display:block;margin-top:6px}
+.streak{background:var(--peach)}
+.streak .mid{font-size:34px}
+.streak small{font-size:13px;opacity:.75;display:block;margin-top:6px}
+.emo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px;flex:none;line-height:1}
+.ml{border-top:1px solid var(--line);padding:10px 0 6px}
+.ph+.ml{border-top:0;padding-top:0}
+.mh{display:flex;align-items:center;gap:10px}
+.mh h3{flex:1;font-size:16px}
+.mh .k{color:var(--mute);font-size:14px;white-space:nowrap}
+.mini-add{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--field);font-size:20px;line-height:1;display:grid;place-items:center;flex:none;transition:transform .3s var(--spring)}
+.mini-add:active{transform:scale(.88)}
+.ent{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 0 7px 50px;min-height:44px;border-radius:12px}
+.ent:active{background:var(--chip)}
+.ent .n{flex:1}
+.ent .n b{font-weight:500;display:block;font-size:15px}
+.ent .n small{color:var(--mute);font-size:13px}
+.ent .kc{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hb{display:flex;align-items:center;gap:12px;background:none;border:0;padding:7px 0;min-height:48px;text-align:left;width:100%}
+.hb .tx{flex:1}
+.hb .tx b{font-weight:500;display:block;font-size:15px}
+.hb .tx small{color:var(--mute);font-size:13px}
+.ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-size:15px;font-weight:700;color:transparent;background:var(--field);transition:background-color .25s,border-color .25s}
+.hb.on .ck{background:var(--yellow);border-color:var(--yellow);color:#121212}
+.hb.pop .ck{animation:pop .45s var(--spring)}
+@keyframes pop{40%{transform:scale(1.3)}}
+.hb:disabled{cursor:default;color:inherit;opacity:1}
+/* tiles in other views */
+.pinkt{background:var(--pink)}.bluet{background:var(--blue)}.yelt{background:var(--yellow)}.greent{background:var(--green)}.lilt{background:var(--lilac)}.teal{background:var(--teal)}
+.tile-sm small{display:block;font-size:13px;opacity:.75}
+.tile-sm .mid{font-size:30px;margin-top:6px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tri .t{padding:14px;border-radius:24px}
+.tri .t b{font:800 24px/1.1 "Inter Tight",sans-serif;letter-spacing:-.03em;display:block;margin-top:4px;white-space:nowrap}
+.tri .t small{font-size:13px;opacity:.78}
+.tri .panel b{font-size:22px}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Lexend,sans-serif;fill:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;border-radius:20px;border:0;background:var(--chip);padding:0 14px;font-weight:500;font-size:14px;transition:background-color .2s,transform .3s var(--spring)}
+.chip:active{transform:scale(.94)}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.chips.scroll::-webkit-scrollbar{display:none}.chips.scroll .chip{flex:none}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.calg .h{font-size:12px;color:var(--mute)}
+.calg i{font-style:normal;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:500;background:var(--chip);max-width:42px;width:100%;margin:0 auto}
+.calg i.ok{background:var(--green);color:#121212}.calg i.over{background:var(--pink);color:#121212}.calg i.under{background:var(--blue);color:#121212}
+.calg i.today{box-shadow:0 0 0 2px var(--ink)}
+.calg i.fut{opacity:.35}
+.lg{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px;color:var(--mute)}
+.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.wr{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);min-height:48px}
+.wr span{flex:1}
+.wr b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.wr em{font-style:normal;font-size:13px;color:var(--mute);width:52px;text-align:right;white-space:nowrap}
+.x{width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;border-radius:50%;flex:none}
+.calc{width:100%;border-collapse:collapse;font-size:15px}
+.calc td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
+.calc tr:first-child td{border-top:0}
+.calc td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px;font-variant-numeric:tabular-nums}
+.calc small{display:block;color:var(--mute);font-size:13px}
+.pb{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.pb li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.pb b{display:block;font-weight:600}
+.pb span{color:var(--mute);font-size:15px}
+.src{font-size:14px;color:var(--mute);padding-left:18px;margin:0}
+.src li{margin-bottom:6px}
+.src a{color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+.warn{background:color-mix(in srgb,var(--pink) 45%,transparent);color:var(--ink);border-radius:16px;padding:10px 12px;font-size:14px;margin-top:12px}
+.hero-n{font-size:clamp(56px,17vw,76px);line-height:.95;display:block;margin-top:8px}
+/* forms */
+label,.lb{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+input[type=text],input[type=date],textarea{background:var(--field);border:1.5px solid var(--line);border-radius:14px;min-height:46px;padding:8px 12px;font-size:16px;width:100%;transition:border-color .2s}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--orange) 60%,transparent);outline-offset:2px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.seg{display:flex;background:var(--chip);border-radius:16px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:13px;background:transparent;font-weight:500;font-size:15px;padding:0 6px;transition:background-color .25s}
+.seg button.on{background:light-dark(#fff,#3a3a3c);box-shadow:0 1px 3px rgba(0,0,0,.14);font-weight:600}
+.opt{display:grid;gap:8px}
+.op{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--field);border-radius:18px;padding:10px 14px;min-height:46px;transition:border-color .2s,background-color .2s,transform .3s var(--spring)}
+.op:active{transform:scale(.98)}
+.op b{display:block;font-size:15px;font-weight:600}
+.op small{color:var(--mute);font-size:13px}
+.op.on{border-color:var(--ink);background:color-mix(in srgb,var(--yellow) 30%,var(--field))}
+.btn{min-height:50px;border-radius:25px;border:0;background:var(--ink);color:var(--bg);font-weight:600;padding:0 20px;white-space:nowrap;transition:transform .3s var(--spring)}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.or{background:var(--orange);color:#121212}
+.btn.wide{width:100%}
+.btn.danger{background:var(--over);color:#fff}
+.btn:disabled{opacity:.5}
+.prev{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--orange);color:#121212;border-radius:24px;padding:12px 18px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:2}
+.welcome~.pad .prev{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.prev b{font:800 28px/1 "Inter Tight",sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.prev small{font-size:12px;opacity:.75;display:block}
+.welcome{text-align:center;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.blob{width:170px;height:170px;margin:4px auto 0;border-radius:50%;background:var(--teal);display:grid;place-items:center;padding:16px}
+.welcome p{max-width:34em;margin:8px auto 14px;color:var(--mute)}
+.sync{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.sync i{width:10px;height:10px;border-radius:50%;flex:none;margin-top:7px;background:var(--mute)}
+.sync.cloud i{background:var(--ok)}
+/* tab bar */
+.tabs{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100% - 24px),456px);background:var(--nav);border-radius:32px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:6px;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.22);border:1px solid light-dark(transparent,#2c2c2e)}
+.tabs a{display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:500;color:#8e8e93;text-decoration:none;min-height:50px;padding-top:6px;transition:color .25s}
+.tabs a.on{color:#fff}
+.tabs svg{width:23px;height:23px;transition:transform .35s var(--spring)}
+.tabs a.on svg{transform:translateY(-1px) scale(1.08)}
+.fab{justify-self:center;width:54px;height:54px;border-radius:50%;border:0;background:var(--orange);color:#121212;font-size:30px;line-height:1;display:grid;place-items:center;transition:transform .4s var(--spring)}
+.fab:active{transform:scale(.9) rotate(90deg)}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:40;visibility:hidden;transition:visibility 0s .45s}
+.sheet.on{visibility:visible;transition:visibility 0s}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;transition:opacity .3s ease}
+.sheet.on .scrim{opacity:1}
+.panel2{position:absolute;left:50%;bottom:0;width:min(100%,480px);max-height:90%;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:30px 30px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,105%);transition:transform .45s var(--spring)}
+.sheet.on .panel2{transform:translate(-50%,0)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.res{display:grid;margin-top:8px}
+.ri{display:flex;gap:12px;align-items:center;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:9px 0;min-height:56px;width:100%}
+.ri .tx{flex:1}
+.ri b{font-weight:500;display:block;font-size:15px}
+.ri small{color:var(--mute);font-size:13px}
+.ri .kc{font-weight:600;white-space:nowrap}
+.sec{font-size:13px;color:var(--mute);font-weight:600;margin-top:14px}
+.selp{background:var(--panel);border-radius:24px;padding:14px;margin-top:10px;animation:rise .35s var(--ease)}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px;flex:none;transition:transform .3s var(--spring)}
+.step button:active{transform:scale(.88)}
+.step input{width:90px;text-align:center}
+.mini{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.mini b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:14px;z-index:60;width:max-content;max-width:calc(100% - 32px);font-size:15px;transition:transform .4s var(--spring),opacity .25s}
+.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast button{background:none;border:0;color:var(--orange);font-weight:700;min-height:36px}
+.aiw{display:grid;gap:10px}
+.photo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative}
+.photo label{margin:0}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.thinking{display:flex;gap:12px;align-items:center;color:var(--mute);padding:6px 0}
+.thinking .mochi{width:56px}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}}
+@media (prefers-reduced-motion:no-preference){.enter .t,.enter .wk,.enter .top{animation:rise .55s var(--ease) backwards;animation-delay:calc(var(--i,0) * 45ms)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:370px){.cal .big{font-size:54px}.day i{width:34px;height:34px}}
+</style>
+</head>
+<body>
+<div id="app"><main id="view"><div class="welcome pad"><h1>Mochi Fuel</h1><p>Loading your log…</p></div></main></div>
+<nav class="tabs" aria-label="Sections">
+ <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9" rx="2.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="2.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="2.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="2.5"/></svg>Today</a>
+ <a href="#weight" data-v="weight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Progress</a>
+ <button class="fab" data-act="add" aria-label="Log food">+</button>
+ <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg>Plan</a>
+ <a href="#me" data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</a>
+</nav>
+<div id="sheet" class="sheet"><div class="scrim" data-act="close"></div><div class="panel2" role="dialog" aria-modal="true" aria-label="Log"><div class="grab"></div><div id="sb"></div></div></div>
+<div id="toast" class="toast" role="status"><span id="tm"></span><button id="tu" type="button">Undo</button></div>
+<script type="application/json" id="fooddb">{"rows":[["Afghani chicken","plate",190,287,29.7,3.7,17.2],["Al yakhani","bowl",232,342,6.6,10.8,30.5],["Almond biscuit (Badam ke biscuit)","biscuit",19,76,1.2,9.7,3.7],["Almond cardamom cake (Badam elaichi cake)","slice",68,243,4.9,23.5,14.6],["Amaranth ladoo (Rajgira ladoo)","ladoo",44,199,4.4,22.5,10.0],["Appam","appam",153,409,4.8,20.3,34.6],["Apple and honey sorbet (Seb aur shehad ka sharbat)","cup",162,197,0.2,49.9,0.5],["Apple banana pie","pie",389,948,12.2,124.8,44.3],["Apple cake (Seb ka cake)","piece",68,197,3.4,26.8,8.8],["Apple cinnamon pie","slice",177,458,5.9,59.7,21.6],["Apple crumb pudding","small plate",98,217,1.5,34.6,8.7],["Apple kheer (Seb ki kheer)","bowl",333,270,7.1,37.7,10.6],["Apple mousse","bowl",365,390,15.4,46.6,15.6],["Apple oats chia seed smoothie","glass",null,538,21.9,82.1,15.6],["Apple sago payasam (Seb aur sabudana ki kheer)","bowl",331,452,10.4,47.7,25.4],["Apple snowballs","piece",260,263,2.2,63.8,0.8],["Apricot fool","tall stemmed glass",228,550,3.5,76.9,25.9],["Arhar with spinach (Arhar dal aur palak)","curry bowl",403,213,8.3,19.2,11.1],["Assorted pastry","pastry",80,185,5.4,25.7,7.2],["Atta dal burfi","piece",39,116,2.6,15.7,4.8],["Avial","bowl",335,417,8.2,28.4,29.9],["Bacon and mushroom pancake","pancake",122,192,8.3,10.3,12.9],["Baked brinjal in tomato sauce","bowl",431,166,6.8,17.8,7.0],["Baked custard","bowl",213,227,11.5,20.1,11.3],["Baked egg","egg",null,221,12.0,15.6,12.8],["Baked eggs in tomato sauce","plate",497,398,24.5,18.8,26.0],["Baked fish with cheese sauce","bowl",354,403,30.6,14.4,24.8],["Baked potato soup","bowl",524,770,30.0,30.6,58.7],["Baked potato with skin","bowl",78,106,2.7,8.7,6.7],["Baked stuffed fish","fish",608,742,98.2,12.9,33.0],["Baked vegetables","bowl",302,269,11.1,25.5,13.4],["Baked vegetables with spinach","bowl",424,329,13.6,29.3,17.1],["Banana cake (Kele ka cake)","slice",66,258,3.8,26.5,15.5],["Banana groundnut paste/puree","serving",100,213,4.3,36.2,5.5],["Banana milkshake (Kele milkshake)","tall glass",346,226,6.4,31.6,8.2],["Banana milkshake with ice cream (Kele ka milkshake ice cream ke saath)","tall glass",340,260,6.8,37.9,9.4],["Banana raita (Kele ka raita)","bowl",159,141,6.6,21.5,3.3],["Bathua bhujia","bowl",198,180,4.5,7.2,14.5],["Bathua raita","bowl",203,111,8.4,10.8,3.6],["Beans and macaroni","plate",254,346,11.7,36.2,17.8],["Beans foogath","small bowl",181,190,3.7,5.9,16.7],["Beans with coconut (Nariyal aur sem/phali; Beans thoran)","bowl",150,197,3.9,6.6,17.0],["Beetroot and egg salad (Chukandar aur ande ka salad)","small bowl",222,189,7.5,7.6,14.4],["Bengal fish curry (Bengali machli curry)","bowl",310,340,22.5,13.7,21.8],["Besan and spinach parantha/paratha (Besan aur palak ka parantha/paratha)","parantha",82,178,4.6,17.6,9.9],["Besan bathua chilla/cheela","cheela",30,113,3.5,12.2,5.6],["Besan gatte curry","bowl",256,484,19.8,41.6,27.4],["Black channa curry/Bengal gram curry (Kale chane ki curry)","bowl",120,169,6.8,16.9,7.9],["Black channa pulao/ Bengal gram pulao (Kale chane ka pulao)","plate",397,498,13.6,85.5,10.2],["Black forest gateau","piece",66,143,3.9,20.0,5.6],["Black forest pastry","pastry",93,218,5.7,32.1,7.9],["Black rice kheer (Chak-hao kheer)","bowl",208,307,9.1,47.6,10.2],["Boiled rice (Uble chawal)","plate",300,352,7.8,77.2,0.6],["Boti kebab","kebab",55,73,5.0,1.7,5.1],["Bottle gourd burfi (Ghiya/Lauki burfi)","burfi",72,199,4.2,17.7,12.8],["Bottle gourd kheer (Ghiya/Lauki kheer)","bowl",268,225,7.2,26.8,10.3],["Bottle gourd raita (Ghiya/Lauki ka raita)","bowl",153,86,6.1,8.8,3.2],["Bottle gourd soup (Ghiya/Lauki soup)","bowl",295,68,1.3,3.4,5.3],["Bread and butter pudding","plate",123,207,6.9,24.2,9.7],["Bread upma","bowl",106,138,3.0,13.4,8.2],["Brinjal bhartha (Baingan ka bhartha)","bowl",326,212,4.5,14.3,14.6],["Broccoli chicken ala king","bowl",236,282,18.8,12.6,17.9],["Broccoli delight","bowl",200,81,5.0,4.7,5.0],["Brown stock","cup",null,104,9.5,1.2,6.7],["Buckwheat pancake (Khura)","pancake",104,275,3.0,28.5,17.2],["Butter chicken","large piece",275,377,30.1,10.3,23.9],["Butter icing","tablespoon",16,81,0.0,11.6,4.1],["Butterfly biscuit","biscuit",12,41,1.2,3.1,2.7],["Buttermilk biscuit","biscuit",128,414,7.4,44.9,22.5],["Cabbage and peas (Pattagobhi aur matar)","bowl",166,106,5.4,10.4,4.4],["Cabbage kheer (Pattagobhi ki kheer)","bowl",254,212,7.3,24.8,9.7],["Cabbage raita (Pattagobhi raita)","bowl",232,197,7.5,12.2,13.4],["Cabbage rolls (curry) ((Pattagobhi rolls)(curry))","roll",146,181,8.4,10.2,11.9],["Cabbage rolls (dry) ((Pattagobhi rolls) (dry))","roll",83,118,6.8,5.1,7.8],["Cajun chicken","chicken breast",167,310,21.3,3.3,23.4],["Canjee","glass",170,11,0.4,0.7,0.7],["Caramel custard (baked)","small bowl",226,277,11.5,33.7,11.3],["Caramel custard (steamed)","bowl",232,282,11.5,34.8,11.3],["Caramel ice cream","ice-cream cup",271,471,11.7,40.2,30.3],["Cardamom cookies (Elaichi cookies)","cookie",219,875,11.1,118.0,41.8],["Carrot and cabbage with coconut (Nariyal ke saath pattagobhi aur gajar)","bowl",200,213,3.6,10.0,17.2],["Carrot and fenugreek leaves (Gajar methi)","bowl",191,118,4.0,8.0,7.3],["Carrot and spinach raita (Gajar aur palak ka raita)","bowl",178,101,7.1,10.4,3.5],["Carrot apple sandwich (Gajar aur seb ka sandwich)","triangle",97,208,5.2,28.2,8.9],["Carrot cake (Gajar ka cake)","slice",100,255,5.6,36.0,10.3],["Carrot halwa (Gajar ka halwa)","bowl",168,290,5.2,31.1,16.3],["Carrot kheer (Gajar ki kheer)","bowl",254,217,7.1,25.7,9.8],["Carrot raita (Gajar ka raita)","bowl",158,102,6.5,11.3,3.4],["Cashewnut burfi (Kaju burfi/Kaju katli)","burfi",29,121,1.6,10.9,8.2],["Cauliflower au gratin","bowl",336,491,15.0,30.7,34.3],["Cauliflower basket","portion",241,220,12.6,9.6,14.2],["Cauliflower canjee (Phoolgobhi ki canjee)","glass",179,12,0.7,0.6,0.8],["Cauliflower kheer (Phoolgobhi ki kheer)","bowl",304,249,9.2,26.7,12.0],["Cauliflower musallam (Phoolgobhi musallam)","bowl",216,127,4.1,9.7,7.7],["Cauliflower parantha/paratha (Phoolgobhi ka parantha/paratha)","parantha",102,181,3.8,19.2,9.6],["Cauliflower potato canjee","glass",212,36,1.2,5.6,0.8],["Cauliflower with coconut (Nariyal ke saath phoolgobhi)","bowl",150,198,3.9,6.0,17.3],["Cauliflower, pea and potato bhujia (Phoolgobhi, matar aur aloo bhujia)","bowl",191,183,5.3,15.7,10.6],["Cereal mix","serving",125,151,4.1,27.3,2.5],["Cereal pulse mix with amylase rice flour","serving",85,129,3.6,23.6,2.3],["Chapati/Roti","chapati",36,73,2.1,12.8,1.3],["Charlotte rousse","bowl",253,476,10.0,86.2,12.1],["Checker board sandwich","square",37,128,2.7,9.5,9.1],["Cheese and chilli sandwich","triangle",56,122,3.8,15.3,5.5],["Cheese and mushroom omelette/omlet","egg",null,263,12.4,2.2,22.8],["Cheese and mushroom tart","tart",67,165,3.7,14.4,10.3],["Cheese and pineapple sandwich (Cheese aur ananas ka sandwich)","triangle",56,144,4.6,16.2,7.1],["Cheese and tomato pancake","pancake",110,162,5.7,11.8,10.2],["Cheese and tomato sandwich (Cheese aur tamatar ke sandwich)","triangle",58,142,4.6,15.7,7.1],["Cheese and tomato sandwich (toasted) (Cheese aur tamatar ke sandwich (toasted))","triangle",76,170,5.2,16.2,9.8],["Cheese noodle ring","plate",397,531,24.7,55.5,24.3],["Cheese open sandwich","sandwich",55,151,5.4,15.6,7.8],["Cheese patties","patty",104,337,7.7,23.1,23.6],["Cheese pizza","piece",131,327,7.6,40.2,16.3],["Cheese pudding","large slice",121,344,13.6,23.2,22.1],["Chenna murki","bowl",90,228,9.4,32.5,7.4],["Cherry and walnut cookies","cookies",18,74,1.0,10.4,3.3],["Chhena poda","slice",74,256,10.2,25.0,13.3],["Chicken and cheese souffle","souffle dish",196,357,17.7,6.8,28.8],["Chicken and corn open sandwich","sandwich",108,204,9.4,20.8,9.6],["Chicken and tomato towers","stuffed tomato",264,266,18.2,6.2,18.5],["Chicken chowmein","plate",344,521,21.8,45.8,28.4],["Chicken curry","bowl",248,320,29.2,8.4,18.8],["Chicken korma","bowl",347,513,34.1,18.8,33.6],["Chicken lasagne","plate",514,965,53.8,71.5,53.3],["Chicken manchurian","plate",445,633,42.4,27.0,53.2],["Chicken sandwich","triangle",58,148,7.6,14.8,6.8],["Chicken sandwich (toasted)","toasted triangle",86,143,10.3,16.1,4.5],["Chicken stew","bowl",297,379,21.4,13.2,26.5],["Chicken walnut sandwich (Chicken aur akhrot ke sandwich)","sandwich",67,190,8.4,15.1,11.2],["Chicken yakhni","bowl",252,250,26.9,2.0,15.4],["Chickpea flour cookies (Sweet besan rounds/cookies)","piece",25,52,1.1,9.9,0.9],["Chickpeas curry (Safed channa curry)","bowl",120,196,7.3,24.0,8.2],["Chilli chicken","bowl",387,769,37.0,11.1,64.1],["Chinese fried rice","plate",351,424,14.2,47.1,19.1],["Chocochip ice cream","ice cream cup",199,481,8.4,33.4,35.7],["Chocolate biscuit","biscuit",15,57,0.9,7.8,2.6],["Chocolate burfi","burfi",33,110,4.2,10.8,5.8],["Chocolate butter icing","tablespoon",19,91,0.6,12.0,4.8],["Chocolate cake","piece",59,198,3.5,26.6,8.9],["Chocolate chiffon cake","slice",73,227,4.2,27.6,11.5],["Chocolate chip cookies","cookie",22,93,1.3,12.7,4.2],["Chocolate cream shells","shell",23,98,1.2,13.6,4.4],["Chocolate eclairs","éclair",169,405,7.2,44.4,22.8],["Chocolate eggless cake","piece",114,357,7.6,49.7,15.1],["Chocolate glace icing","tablespoon",24,104,0.8,14.9,5.0],["Chocolate ice cream","ice-cream cup",371,659,16.6,57.2,41.7],["Chocolate meringue pie","slice",184,396,9.2,53.1,16.9],["Chocolate pastry","pastry",87,212,6.1,28.1,8.8],["Chocolate pudding","large slice",166,351,5.9,49.0,15.7],["Chocolate sauce","tablespoon",17,44,0.3,7.2,1.7],["Chocolate souffle","souffle cup",220,417,17.3,32.4,25.0],["Chocolate sponge cake","piece",70,169,6.4,27.8,3.9],["Chocolate swiss roll","swiss roll",47,145,2.8,12.8,9.4],["Chocolate walnut cookies (Chocolate aur akhrot ke cookies)","cookie",26,110,1.7,12.2,6.1],["Choconut ice cream","sundae glass",240,659,12.1,55.6,44.5],["Choux swans","swan",171,370,7.5,25.5,26.7],["Christmas bell biscuit","biscuit",21,84,1.2,12.6,3.3],["Christmas biscuit","biscuit",21,84,1.2,12.6,3.3],["Christmas cake","slice",104,389,5.7,50.3,17.6],["Christmas star biscuit","biscuit",37,146,1.3,27.7,3.7],["Christmas tree biscuit","biscuit",22,85,1.2,12.8,3.3],["Christmas wreath biscuit","biscuit",22,85,1.2,12.8,3.3],["Chum chum","piece",312,405,4.7,88.1,6.0],["Classic club sandwich","triangle",224,449,15.1,41.3,25.8],["Club sandwich","triangle",88,207,6.4,16.3,13.3],["Coco pine cooler","tall glass",432,142,2.4,24.7,4.3],["Coconut biscuit (Nariyal ke biscuit)","biscuit",19,82,1.1,8.0,5.1],["Coconut burfi (Nariyal ki burfi)","burfi",57,265,5.0,18.2,19.7],["Coconut chutney (Nariyal ki chutney)","tablespoon",25,67,0.9,2.1,6.3],["Coconut finger","finger",72,197,5.1,30.4,6.3],["Coffee biscuit","biscuit",17,72,1.2,8.0,4.0],["Coffee ice cream","ice cream cup",166,250,5.2,23.4,15.6],["Coffee pear alaska","dish",250,511,7.2,48.5,33.1],["Cold chocolate souffle","souffle dish",243,456,15.5,41.8,26.4],["Cold coffee (with cream)","tall glass",251,207,4.8,30.0,8.2],["Cold coffee with ice cream","tall glass",301,205,4.7,33.9,6.4],["Cold cucumber cream soup","bowl",383,45,1.3,6.7,1.3],["Cold cucumber soup (Thanda kheere ka soup)","soup bowl",188,90,5.6,8.6,3.7],["Cold lemon souffle","souffle dish",242,412,14.3,37.9,23.7],["Cold orange souffle","souffle dish",241,418,14.3,39.3,23.7],["Cold pineapple souffle","souffle dish",228,413,14.2,38.4,23.7],["Cold tomato soup","bowl",275,46,0.3,1.6,4.3],["Cold vanilla souffle","souffle dish",236,424,14.7,38.4,24.3],["Coleslaw","bowl",153,117,1.9,8.5,8.1],["Coriander chutney (Hare dhaniye ki chutney)","tablespoon",19,8,0.3,1.5,0.1],["Corn omelette/omlet","omelette",194,324,22.1,3.1,25.0],["Cornflakes with milk","bowl",278,326,10.0,41.6,14.2],["Cottage cheese pie","pie",340,813,25.3,70.3,47.1],["Cracked wheat porridge (Meetha daliya)","bowl",403,329,10.6,35.8,16.4],["Cranberry cookies","cookie",186,506,7.3,67.6,23.5],["Cream buns","bun",83,180,3.7,11.8,13.2],["Cream horns","horn",115,470,3.9,26.6,38.6],["Cream puffs","puff",72,160,3.4,11.6,11.2],["Creamed spinach","small bowl",386,374,20.0,17.1,24.6],["Creamy chicken","bowl",217,332,29.4,6.8,20.8],["Creamy chocolate mousse","dish",203,467,13.9,19.3,36.8],["Crispy baked fish","casserole dish",283,392,31.0,27.1,18.1],["Crunchy butterscotch","cup",187,520,5.8,37.3,39.3],["Cucumber and yogurt salad (Kheere aur dahi ka salad)","small plate",115,42,2.4,5.4,1.1],["Cucumber raita (Kheere ka raita)","bowl",153,90,6.2,9.7,3.2],["Cucumber sandwich (Kheere ka sandwich)","triangle",61,115,2.9,15.7,4.9],["Cucumber sharbat (Kheere ka sharbat)","glass",411,112,1.1,27.3,0.2],["Cumin infused water (Jeere/Zeere ka pani)","glass",339,31,0.6,6.3,0.4],["Cumin pulao (Jeera/Zeera pulao)","plate",271,366,6.7,63.9,8.6],["Curd dressing","cup",209,165,11.7,16.8,6.1],["Curd mint dip","tablespoon",33,25,1.6,3.0,0.8],["Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir saadam)","plate",216,423,12.4,71.2,9.3],["Curd vegetable dip","tablespoon",28,16,1.1,1.7,0.5],["Curd with potatoes (Dahi aloo)","bowl",379,227,5.9,27.1,10.3],["Custard tart","tart",72,162,2.7,20.5,7.7],["Dal dhokli","bowl",337,231,10.0,28.8,8.3],["Dal makhani","bowl",353,262,11.7,28.1,10.8],["Dal parantha/paratha","parantha",77,206,5.2,23.0,10.0],["Dalma","bowl",264,314,12.9,39.7,12.1],["Danedar burfi","piece",140,143,4.5,17.2,6.6],["Danish cookies","biscuit",13,60,0.7,7.3,3.1],["Danish luncheon sandwich","sandwich",86,167,7.8,15.3,8.7],["Date pickle (Khajoor ka achaar)","small bowl",138,252,2.3,47.9,5.8],["Dates chutney (Khajoor ki chutney)","small bowl",264,273,2.8,57.2,3.0],["Deviled egg","egg",null,157,7.9,3.6,12.3],["Dhansak (vegetarian)","bowl",241,200,8.0,17.5,10.1],["Dhokla","piece",40,87,5.4,12.3,2.1],["Dil bahar","piece",312,405,4.7,88.1,6.0],["Dry arbi (Sookhi arbi)","bowl",201,271,4.2,22.3,18.0],["Dry mango chutney (Sookhe aam ki chutney)","tablespoon",28,83,0.7,19.2,0.2],["Dry masala chops","chops",148,199,13.4,4.9,14.1],["Dry potato (Sookhe aloo)","bowl",106,109,1.7,15.2,4.4],["Dry washed urad","bowl",143,179,9.8,22.4,5.0],["Ducheese potato","potato",43,60,1.5,4.7,3.9],["Dundee cake","piece",60,239,4.7,25.0,13.7],["Egg and tomato sandwich (Ande aur tamatar ka sandwich)","triangle",60,132,4.6,15.4,6.3],["Egg curry (Anda curry)","bowl",152,178,8.2,6.1,13.4],["Egg halwa (Ande ka halwa)","bowl",97,289,7.6,38.2,12.9],["Egg in a pepper","egg",null,750,73.6,1.0,50.5],["Egg nog","tall glass",304,295,14.5,24.7,15.5],["Egg sandwich (Ande ka sandwich)","triangle",51,145,4.4,14.8,8.0],["Eggless cake","slice",61,194,5.0,28.1,7.2],["Eggplant/Brinjal rice (Vangi bhat)","plate",291,538,15.4,92.4,10.7],["Espresso coffee","tea cup",159,82,2.8,10.5,3.4],["Fermented bamboo shoot pickle (Mesu pickle)","jar",136,82,2.2,2.4,7.6],["Fettuccine with spinach sauce","plate",355,459,11.0,43.3,27.8],["Finger millet biscuit (Ragi biscuit)","biscuit",75,345,3.0,39.7,19.4],["Finger millet cake (Ragi cake)","slice",99,276,3.9,38.4,12.1],["Fish curry (Machli curry)","bowl",254,282,22.3,9.6,17.0],["Fish in coconut milk (Nariyal ke doodh ke saath machli)","dish",326,281,28.2,8.9,14.4],["Fish pie","pie",306,369,28.3,23.7,17.6],["Fish sandwich","sandwich",261,391,12.3,26.3,27.0],["Fish souffle","dish",295,413,31.0,15.2,25.2],["Fish tikka","piece",35,42,5.7,1.4,1.5],["Flan pastry","pastry",52,233,3.5,25.0,13.1],["Flavoured milkshake","tall glass",285,190,5.9,24.6,8.1],["French omelette/omlet","egg",68,144,6.8,0.3,12.8],["French sandwich (toasted)","sandwich",112,208,7.6,16.5,12.8],["Fricassee of Mushroom","dish",281,300,10.3,22.8,18.6],["Fried chicken with tomato sauce (Fried chicken tamatar ki chutney kay saath)","piece",124,155,14.2,3.1,9.4],["Fried Egg","egg",58,129,6.7,0.2,11.3],["Frozen frosty fruit salad (Phalon ka salaad)","slice",233,241,3.9,36.4,9.7],["Fruit delight","small mould",342,366,7.1,31.2,24.3],["Fruit Ice cream (Phalon ka Ice cream)","ice-cream cup",321,551,14.0,51.6,33.3],["Fruit Loaf","slice",56,181,3.0,26.0,7.4],["Fruit Punch (with fresh juices)","tall glass",null,197,0.8,51.1,0.2],["Fruit Punch (with squashes)","tall glass",null,116,0.4,30.1,0.1],["Fruit puree tart","tart",56,159,1.9,16.9,9.4],["Fruit salad (Phalon ka salaad)","bowl",304,238,2.8,48.5,3.7],["Garlic chickpea soup (Lahasun aur chane ka shoraba)","soup bowl",318,285,14.2,44.3,6.4],["Garlic chutney/Poondu chutney (Lahasun ki chutney)","small bowl",79,203,2.6,16.2,13.9],["Garlic pickle (Lahasun ka achar)","jar",51,211,1.9,5.0,20.4],["Garlic soup","bowl",144,281,3.4,10.1,25.4],["Ginger biscuit (Adarak ke biscuit)","biscuit",13,56,0.8,7.9,2.5],["Ginger bread man","biscuit",30,108,2.0,17.9,3.3],["Ginger chicken","bowl",384,496,31.7,21.5,31.6],["Gingerman biscuit","gingerman",36,127,2.2,19.6,4.5],["Gingo","tall glass",291,140,0.4,36.1,0.2],["Gooseberry chutney (Amla chutney)","tablespoon",16,7,0.2,1.4,0.1],["Gooseberry pickle (Amla ka achaar)","jar",23,65,0.4,1.8,6.4],["Gram flour and semolina dhokla (Besan suji dhokla)","piece",99,197,8.4,25.6,7.0],["Gram flour burfi (Besan burfi)","burfi",38,162,4.3,17.8,8.6],["Gram flour chilla/cheela (Besan chilla/cheela)","cheela",52,71,4.1,11.0,1.5],["Gram flour halwa (Besan halwa)","piece",149,411,8.7,38.3,25.7],["Gram flour ladoo (Besan ladoo)","ladoo",35,168,3.1,22.1,8.0],["Grape and orange whip","orange case",121,69,1.7,8.1,3.2],["Grapes raita (Angoor ka raita)","bowl",159,115,6.3,15.3,3.3],["Gravy for kofta","bowl",139,175,2.4,8.8,14.4],["Green chickpeas pulao (Choliya pulao/Hare chane ka pulao)","plate",358,621,17.5,98.7,17.3],["Green chilli raita (Hari mirch ka raita)","bowl",103,79,5.7,7.9,3.0],["Green chutney","glass jar",24,19,1.3,2.4,0.4],["Green gram whole with baghar (Sabut moong dal with tadka)","bowl",226,143,7.3,15.3,5.6],["Green tomato pickle (Haray tamatar ka achaar)","jar",64,123,0.8,1.8,12.5],["Greenpea cookies","cookie",76,121,5.0,17.5,3.2],["Guava raita (Amarood ka raita)","bowl",159,102,6.7,11.5,3.3],["Gun powder chutney","tablespoon",14,43,3.0,6.6,0.4],["Ham and Bean soup","bowl",151,145,16.0,6.3,6.3],["Handi chicken","plate",232,385,28.6,3.5,28.9],["Hariyali Fish Tikka","kebab",179,268,25.0,3.9,16.8],["Hawain salad","bowl",390,683,16.6,55.9,44.3],["Hazelnut cookies","cookie",86,423,5.4,33.8,30.0],["Home made egg noodles","curry bowl",225,542,14.7,96.6,9.8],["Honey banana cream","tall stemmed glass",331,415,9.2,45.1,22.1],["Honey cake","slice",164,546,5.0,80.3,24.1],["Horsegram dal (Kulthi dal)","bowl",361,201,10.5,29.6,4.1],["Hot and sour soup","soup bowl",393,124,12.2,7.0,5.2],["Hot cheese souffle","bowl",297,526,27.2,16.0,39.3],["Hot chocolate","tea cup",190,171,6.5,17.2,8.8],["Hot chocolate souffle","bowl",142,321,9.5,37.2,15.8],["Hot cocoa","cup",191,172,6.4,17.6,8.7],["Hot fish souffle","bowl",367,524,41.2,13.5,33.9],["Hot lemon souffle","bowl",121,189,6.4,19.8,9.6],["Hot orange souffle","bowl",122,220,8.4,22.9,10.9],["Hot potato souffle","bowl",367,461,20.2,31.4,28.0],["Hot spinach souffle","bowl",397,414,21.6,16.6,28.7],["Hot tea (Garam Chai)","tea cup",211,34,0.8,5.4,1.1],["Hot vanilla souffle","bowl",128,246,8.8,27.8,11.6],["Ice box cookies","cookie",14,52,0.8,7.8,2.0],["Iced tea","tall glass",320,33,0.1,8.6,0.0],["Idli","idli",25,34,1.2,7.1,0.1],["Indian style egg bhujia (Anda bhujia (Indian style))","small bowl",126,130,7.7,4.7,8.8],["Instant coffee","tea cup",null,104,2.9,16.4,3.4],["Instant dhokla","dhokla",42,88,3.3,10.2,4.0],["Instant idli (with semolina)","idli",35,87,3.2,15.3,1.3],["Jal jeera","juice glass",140,42,0.6,9.4,0.4],["Jam and fruit pancake","pancake",66,107,2.5,13.6,4.6],["Jam filling","tablespoon",16,30,0.0,7.5,0.0],["Jam tart","tart",36,131,1.6,16.7,6.3],["Jellied sunshine fruit salad","small mould",249,121,14.5,10.5,2.1],["Jelly biscuit","biscuit",18,72,0.8,9.9,3.5],["Jowar dosa","dosa",33,97,2.8,13.4,3.4],["Kabuli channa curry","bowl",356,244,10.4,27.1,10.9],["Kadhai Paneer","bowl",318,344,13.8,23.4,21.7],["Kale salad","bowl",54,95,2.6,2.7,8.2],["Kashmiri 'tahar'","plate",326,320,6.4,62.2,4.4],["Kashmiri mutton koftas (Gushtaba)","gushtaba",304,296,19.3,9.2,20.6],["Kashmiri tea (Kehwa)","tea cup",257,64,0.4,13.4,1.3],["Keema kofta curry","kofta",41,64,4.0,2.3,4.3],["Keema pancake","pancake",110,195,9.9,10.6,12.4],["Keema parantha/paratha","parantha",100,238,9.4,18.4,13.9],["Kesari bath","bowl",177,432,4.2,55.5,22.2],["Khakhra","khakhra",76,135,3.6,20.9,4.0],["Khaman (dhokla)","dhokla",119,65,2.3,6.4,3.3],["Khatta channa","bowl",157,318,9.9,33.2,16.6],["Khoa and coconut pancake","pancake",71,194,5.0,19.4,10.9],["Khoa coconut burfi","piece",50,207,5.0,18.4,13.1],["Khoa ladoo","piece",45,178,5.5,15.5,10.8],["Kidney bean curry (Rajmah curry)","bowl",120,172,7.1,19.6,6.9],["Kidney bean sandwich with cottage cheese","triangle",240,423,23.6,45.2,16.4],["Kulfi","kulfi",270,266,8.7,30.5,12.7],["Lassi (salted)","tall glass",423,80,5.7,7.9,3.0],["Lem-o-gin","glass",357,77,0.3,19.8,0.1],["Lemon butter fish","piece",200,320,32.8,1.5,20.5],["Lemon cake","piece",61,228,3.2,26.3,12.6],["Lemon chicken","plate",287,487,57.9,1.6,27.7],["Lemon cookies","cookie",157,617,8.8,66.0,36.0],["Lemon coriander soup","bowl",49,53,1.1,5.0,3.0],["Lemon curd filling","tablespoon",25,56,0.9,6.6,3.1],["Lemon meringue pie","slice",157,352,6.1,55.1,12.8],["Lemon rice (Pulihora, Elumichai sadam, Chitranna)","plate",319,563,13.6,69.0,25.1],["Lemon souffle","souffle cup",237,399,16.5,31.8,23.7],["Lemon tart","tart",54,165,3.3,16.7,9.5],["Lemonade","glass",349,73,0.1,19.1,0.0],["Lentils and semolina porridge (Dal suji porridge/daliya)","serving",200,235,6.5,46.4,2.1],["Lentils and wheat porridge (Dal wheat porridge/daliya)","serving",170,89,4.6,14.2,1.6],["Lobia curry","bowl",120,179,7.3,21.4,6.7],["Lotus stem curry (Kamal kakdi curry)","bowl",202,223,3.1,18.7,14.7],["Lotus stem pickle (Kamal kakdi ka achar)","jar",393,404,5.7,79.0,6.3],["Macaroni salad","cup",161,422,8.1,34.8,28.6],["Macroni cheese pie","casserole dish",240,409,14.0,50.5,17.9],["Maize porridge","serving",170,152,3.6,26.6,3.2],["Makhana kheer","bowl",278,300,9.2,35.8,13.9],["Makki ki roti","roti",85,224,3.0,20.6,14.3],["Mango cheesecake","slice",174,266,4.2,34.9,12.7],["Mango ice cream","ice-cream cup",456,573,15.5,50.8,34.7],["Mango milkshake (Aam milkshake)","tall glass",356,202,6.1,25.7,8.3],["Mango milkshake with ice cream (Aam milkshake ice cream ke saath)","tall glass",340,232,6.6,31.2,9.5],["Mango mousse","cup",279,349,8.9,25.5,23.6],["Mango murabba candy","candy",76,223,0.2,58.8,0.0],["Mango raita (Aam ka raita)","bowl",159,107,6.2,13.1,3.4],["Mango vanilla custard","glass",203,300,7.0,37.4,14.3],["Marble cake","piece",54,190,3.4,25.1,8.7],["Masala arbi","bowl",116,215,3.5,18.8,13.8],["Masala biscuit","biscuit",16,64,1.0,7.3,3.4],["Masala dosa","dosa",210,345,6.9,41.0,16.4],["Masala dosa mixed vegetable fillings","dosa",277,401,13.4,63.8,9.0],["Masala dosa paneer fillings","dosa",197,480,20.3,58.7,17.5],["Mayonnaise vegetable dip","tablespoon",43,103,1.3,2.1,10.0],["Meat and macaroni casserole","small casserole dish",400,647,36.6,64.6,40.7],["Melting moments","biscuit",17,73,1.0,9.3,3.6],["Meringue and rice pudding","bowl",224,253,10.8,32.7,9.1],["Methi malai paneer","bowl",193,377,14.2,15.8,28.5],["Methi parantha/paratha","parantha",91,135,3.9,20.2,4.0],["Methi thepla","thepla",36,126,3.3,15.1,5.8],["Mexican rice","plate",518,624,23.9,73.6,25.3],["Milk cake","slice",287,366,8.7,26.2,25.6],["Milk cookies","cookie",125,574,13.1,60.5,31.2],["Minced meat ball curry","bowl",373,410,25.4,10.7,29.3],["Minced meat patties","patty",130,345,8.9,19.8,25.4],["Minced meat pie","pie",354,784,26.1,64.1,46.1],["Mint and coriander chutney (Pudinay aur dhaniye ki chutney)","tablespoon",26,27,0.7,5.6,0.1],["Mint and peanut raita (Pudinay aur moongfali ka raita)","bowl",133,149,9.4,9.7,8.2],["Mint and peanut sandwich","sandwich",49,134,3.5,15.6,6.8],["Mint raita (Pudinay ka raita)","bowl",105,81,5.9,8.0,3.1],["Mint tomato chutney (Pudinay aur tamatar ki chutney)","tablespoon",19,8,0.3,1.6,0.1],["Mintade","glass",null,230,0.2,60.4,0.1],["Mixed dal","bowl",298,184,7.5,17.3,9.2],["Mixed pulse and vegetable salad","bowl",170,141,8.0,23.7,1.4],["Mixed vegetable pulao","plate",438,496,11.9,76.7,14.6],["Mixed vegetable salad with curd sauce","bowl",215,130,9.1,15.2,3.2],["Mooli bhujia","bowl",198,181,3.3,9.4,14.4],["Moong bean dosa (Pesarattu)","pesarattu",27,76,3.3,8.5,3.1],["Moong dal halwa","bowl",95,334,8.0,38.4,16.9],["Moong dal kheer","bowl",405,313,12.0,40.1,12.1],["Moong dal stuffed cheela/chilla (Moong dal ka cheela/chilla)","cheela",227,352,15.9,44.2,11.6],["Moong dal with vadi","curry bowl",362,87,1.4,3.6,7.4],["Moti mahal dal (Urad rajmah mix dal)","bowl",287,296,11.3,25.1,16.2],["Murmura (Puffed rice)","bowl",278,315,10.1,43.6,11.2],["Murmura chikki","piece",26,67,0.6,15.6,0.1],["Mushroom and cheese sandwich (toasted)","triangle",76,172,5.9,15.9,9.9],["Mushroom matar","bowl",263,186,7.3,14.0,10.8],["Mushroom pulao","plate",358,445,9.0,68.2,14.4],["Mutton biryani/biriyani","plate",208,396,15.3,46.7,16.1],["Mutton do piaza","bowl",329,603,30.9,13.6,47.4],["Mutton korma","bowl",366,424,26.0,9.3,31.3],["Mutton seekh kebab","kebab",45,60,5.1,1.4,3.8],["Mutton yakhni","bowl",232,242,19.2,2.0,17.9],["Naan","naan",53,152,4.3,27.5,2.7],["Namkeen daliya","plate",117,346,9.7,57.8,9.4],["Navratan pulao","plate",183,479,11.3,67.7,17.3],["Oatmeal Porridge","bowl",398,290,10.3,34.9,12.8],["Oats burfi","piece",60,256,5.4,37.6,10.4],["Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)","bowl",166,184,3.0,7.5,15.4],["Olive biscuit","biscuit",47,207,1.5,26.0,11.2],["Onion chutney (Pyaaz ki chutney/Vengaya chutney)","cup",52,76,1.6,7.1,4.4],["Onion raita (Pyaaz ka raita)","bowl",157,112,7.6,12.3,3.8],["Onion-green chilli parantha/paratha (Pyaaz aur hari mirch ka parantha/paratha)","parantha",76,146,3.3,20.2,5.6],["Orange and pineapple cream","bowl",89,90,1.3,10.7,4.8],["Orange biscuit","biscuit",61,215,2.2,37.6,6.7],["Orange cake","piece",52,186,3.2,25.1,8.4],["Orange cream tart","tart",72,142,1.9,19.8,6.3],["Orange eggless cake","piece",99,353,7.1,52.2,13.7],["Orange gateau","piece",80,142,3.8,21.6,4.8],["Orange milkshake (Narangi milkshake)","tall glass",319,183,6.0,22.7,8.1],["Orange milkshake with ice cream (Narangi milkshake ice cream ke saath)","tall glass",340,231,6.6,31.1,9.3],["Orange omelette/omlet","egg",76,148,6.8,1.3,12.8],["Orange souffle","souffle cup",244,411,16.6,34.6,23.7],["Paaner do pyaza","bowl",232,296,9.8,7.9,25.2],["Pancake","pancake",42,86,2.4,8.7,4.6],["Panchmel dal","bowl",301,335,13.9,32.2,16.1],["Paneer curry","bowl",202,357,15.8,17.0,25.1],["Paneer in butter sauce","bowl",157,228,11.0,15.2,13.8],["Paneer kaathi roll","kaathi roll",148,424,10.3,29.8,29.0],["Paneer kheer","bowl",289,305,13.1,29.0,15.5],["Paneer lababdar","bowl",382,403,15.2,12.9,32.4],["Paneer parantha/paratha","parantha",85,224,6.8,20.7,12.4],["Paneer patties","patty",101,341,7.7,23.0,24.1],["Paneer pea sandwich (toasted) (Paneer matar ka sandwich)","toasted triangle",89,222,11.0,21.4,10.6],["Paneer shaslik/tikka","plate",439,412,22.4,35.0,19.7],["Paneer soup","bowl",611,292,19.7,14.8,17.1],["Paneer stuffed cheela/chilla","cheela",212,436,24.3,40.7,18.9],["Paneer, apple and pineapple salad","bowl",258,245,10.0,21.5,13.1],["Parsley potato","bowl",108,130,1.6,15.0,6.8],["Pasta salad","bowl",216,411,9.0,27.4,30.0],["Paushtik ladoo","ladoo",35,170,2.7,21.1,8.7],["Paushtik roti","roti",43,64,3.1,11.4,0.6],["Pav bhaji","serving",581,561,15.5,69.7,25.1],["Pavlova","meringue",362,725,6.7,79.0,44.4],["Pea curry (Matar ki sabzi)","bowl",277,286,12.5,25.5,14.2],["Pea keema curry (Matar keema ki sabzi)","bowl",344,457,29.0,21.5,28.0],["Pea keema sandwich (toasted) (Matar aur keema ka sandwich)","toasted triangle",85,145,9.4,17.1,4.7],["Pea mushroom curry (Matar mushroom)","bowl",277,259,10.7,20.6,14.3],["Pea paneer curry (Matar paneer)","bowl",277,374,18.3,25.8,21.5],["Pea parantha/paratha (Matar ka parantha/paratha)","parantha",108,207,6.1,23.3,9.5],["Pea potato curry (Aloo matar)","bowl",277,280,9.7,27.0,14.2],["Pea potato sandwich (toasted) (Matar aloo ka sandwich)","toasted triangle",89,147,4.1,22.4,4.8],["Pea vadi curry","bowl",287,293,13.3,25.6,14.6],["Peach blueberry preserves","half-pints",386,686,2.0,176.9,0.8],["Peach melba ice cream","sundae glass",229,460,4.7,37.4,33.2],["Peanut and tomato sandwich (Moongfali aur tamatar ka sandwich)","triangle",61,177,5.8,17.3,9.8],["Peanut biscuit","biscuit",18,71,1.5,8.3,3.6],["Peanut brittle (Moongfali ki chikki)","piece",25,79,1.7,11.7,2.7],["Peanut burfi (Moongfali ki burfi)","burfi",21,117,2.0,10.2,7.8],["Peanut butter cucumber sandwich","sandwich",55,134,5.0,16.4,5.8],["Peanut chutney (Mungfali ki chutney)","tablespoon",21,54,2.5,2.1,4.0],["Peanut pulao","plate",358,692,19.0,75.8,34.0],["Peanut raita (Mungfali ka raita)","bowl",123,184,10.5,11.4,11.0],["Pear chocholate sunday","sundae glass",244,447,5.1,36.6,32.0],["Pear preserves (Naashpati ka murabba)","half-pints",596,604,1.5,153.0,1.1],["Pearl millet ladoo (Bajra ladoo)","ladoo",47,152,4.6,24.2,3.8],["Peas brinjal bhartha (Matar baingan bhartha)","small bowl",262,221,5.4,13.1,15.8],["Peas pulao (Matar pulao)","plate",472,514,18.4,86.9,9.0],["Penne platter","plate",261,464,13.2,54.6,22.8],["Phirni","bowl",290,337,10.1,46.7,12.6],["Pickled cabbage","jar",259,36,1.0,6.6,0.4],["Pin wheel biscuit","biscuit",20,80,1.1,10.8,3.7],["Pin wheel sandwich","triangle",28,87,2.4,3.9,7.0],["Pineapple cake","slice",513,1003,25.7,120.6,47.9],["Pineapple milkshake (Ananas milkshake)","tall glass",365,203,6.0,27.8,8.1],["Pineapple milkshake with ice cream (Ananas milkshake ice cream ke saath)","tall glass",340,233,6.6,31.7,9.4],["Pineapple pastry","pastry",91,190,5.5,26.5,7.2],["Pineapple raita (Ananas ka raita)","bowl",159,108,6.2,13.7,3.2],["Pineapple souffle","souffle cup",202,396,16.3,31.3,23.7],["Pineapple tart","tart",77,151,1.8,22.1,6.3],["Pineapple upside down pudding","large slice",134,344,4.2,47.7,15.9],["Pizza","slice",297,436,20.4,29.6,25.9],["Plain burfi (Burfi)","burfi",44,178,4.3,13.5,12.2],["Plain cream cake","piece",53,188,3.3,25.1,8.6],["Plain dosa","dosa",36,138,3.7,23.1,3.0],["Plain khitchdi (Plain khichri/khichdi)","small bowl",null,327,9.9,57.6,5.8],["Plain omelette/omlet","omelette",143,390,13.8,0.9,36.8],["Plain parantha/paratha","parantha",56,166,2.8,17.1,9.4],["Plain pulao","plate",308,432,7.2,67.2,14.2],["Poha","bowl",55,161,3.3,19.1,7.7],["Pomegranate raita (Anaar ka raita)","bowl",144,105,5.8,10.3,4.7],["Poshtik chilla/cheela","cheela",72,115,3.5,19.9,2.2],["Poshtik khichdi/khichri","plate",360,336,11.0,56.3,6.8],["Potato canjee (Aloo canjee)","glass",195,32,0.8,5.2,0.8],["Potato capsicum (Shimla mirch aloo)","bowl",151,189,2.1,13.1,14.1],["Potato cauliflower (Aloo gobhi)","bowl",176,187,3.3,10.5,14.3],["Potato curry (Aloo ki sabzi)","bowl",202,181,3.1,21.0,9.0],["Potato fenugreek (Aloo methi)","bowl",204,276,4.6,17.3,20.5],["Potato halwa (Aloo ka halwa)","bowl",158,240,2.4,46.1,5.5],["Potato nests","nest",191,214,10.9,21.2,9.1],["Potato parantha/paratha (Aloo ka parantha/paratha)","parantha",93,191,3.5,22.3,9.5],["Potato raita (Aloo ka raita)","bowl",158,119,6.7,16.1,3.2],["Potato salad (Aloo ka salaad)","bowl",236,212,3.3,26.4,10.4],["Prawn curry (with coconut) (Jhinga curry)","bowl",286,313,24.4,8.9,19.8],["Prawn sandwich","sandwich",228,387,23.6,27.1,21.1],["Puffed wheat (Murmure/Moori)","bowl",278,315,10.1,43.6,11.2],["Puffy omelette/omlet","egg",76,143,6.7,0.1,12.8],["Pulse mix","serving",133,111,4.2,21.3,0.7],["Pumpkin coconut burfi (Kaddu aur nariyal ki burfi)","piece",60,112,1.1,10.2,7.6],["Pumpkin cookies","cookie",85,187,2.1,38.2,3.4],["Pumpkin halwa (Kaddu ka halwa)","bowl",155,295,2.1,42.8,13.7],["Pumpkin kheer (Kaddu ki kheer)","bowl",268,231,7.4,27.9,10.3],["Pumpkin raita (Kaddu ka raita)","bowl",170,95,6.3,10.2,3.2],["Pumpkin soup","bowl",318,128,1.5,6.6,10.2],["Putharekulu","roll",54,170,2.0,31.9,4.0],["Queen of pudding","large slice",326,433,17.9,53.3,17.5],["Quinoa khichdi/khichri","bowl",318,204,10.1,28.1,5.1],["Radish parantha/paratha (Mooli ka parantha/paratha)","parantha",100,184,3.3,20.5,9.5],["Rainbow sandwich","triangle",48,130,3.7,16.4,6.0],["Rajbogh","piece",315,421,5.4,88.6,7.2],["Rasam with lemon (Nimmakaya rasam/Nimmakaya charu/Elumichai rasam/Nimbe hannina saaru)","curry bowl",394,96,4.4,11.2,3.4],["Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru)","curry bowl",390,104,4.4,13.1,3.4],["Rasbhari","piece",312,405,4.7,88.1,6.0],["Rasgulla","piece",342,405,4.7,88.1,6.0],["Rasmalai","piece",317,430,5.1,92.6,6.7],["Raspberry bavarian cream","small mould",237,356,7.9,42.2,18.7],["Raspberry shortbread cookies","cookie",37,163,1.1,22.7,7.9],["Raw mango drink (Aam panna)","tall glass",268,96,0.4,24.3,0.1],["Raw papaya with coconut (Papaya thoran)","bowl",150,199,2.3,8.3,17.1],["Raw turnip with coconut","bowl",150,198,2.7,8.6,17.1],["Ribbon sandwich","ribbon",43,102,2.7,10.6,5.7],["Rice flakes (Chiwda/Aval)","bowl",278,313,10.1,43.3,11.1],["Rice kheer (Chawal ki kheer)","bowl",401,301,9.2,40.3,11.9],["Rice puttu (Ari puttu)","puttu",420,344,5.3,49.7,13.1],["Rice upma","bowl",106,161,2.8,19.1,7.9],["Rich chocolate mousse","cup",210,396,16.8,22.8,25.6],["Roast chicken","joint",133,267,27.3,0.1,17.4],["Roast potatoes","potato",77,67,1.2,11.2,1.8],["Roasted cauliflower steak","cauliflower steak",107,84,2.2,2.2,7.2],["Roghan josh","bowl",236,329,22.6,11.6,21.3],["Rolled sandwich","sandwich",22,64,1.4,7.6,3.4],["Russian salad","bowl",316,363,13.5,20.6,24.8],["Saffron milk (Kesariya doodh)","glass",263,268,8.3,33.2,12.0],["Sago khitchdi/khichri (Sabudana khitchdi/khichri)","bowl",271,508,7.4,60.8,27.4],["Salami sandwich","triangle",74,190,6.5,16.0,11.5],["Sambar","bowl",257,249,8.6,27.2,11.3],["Sarson ka saag","bowl",141,124,4.3,7.5,8.3],["Sattu drink","glass",null,125,3.0,27.5,0.7],["Saunth/Sonth chutney with ginger","tablespoon",33,28,0.1,6.8,0.0],["Saunth/Sonth chutney with tamarind/imli","teaspoon",18,25,0.2,5.9,0.0],["Sauteed radishes with green beans","plate",97,91,2.3,5.8,6.4],["Savoury cheese horns","horn",74,218,4.2,15.8,15.3],["Savoury puffs","puff",138,264,13.2,14.9,21.1],["Scrambled egg (Ande ki bhurji)","egg",70,109,7.2,0.9,8.5],["Semolina burfi (Suji/Rava burfi)","piece",47,163,1.6,22.1,7.9],["Semolina cake (Suji/Rava cake)","square",59,221,3.9,18.5,14.9],["Semolina dhokla (Suji/Rava dhokla)","plate",100,195,5.4,30.9,5.2],["Semolina dosa (Suji/Rava dosa)","dosa",73,167,5.4,24.1,5.2],["Semolina halwa (Suji ka halwa)","bowl",160,360,3.5,39.4,21.4],["Semolina idli (Suji/Rava idli)","idli",30,61,2.8,10.0,1.0],["Semolina kheer (Suji/Rava kheer)","bowl",230,261,7.9,36.6,9.7],["Semolina ladoo with coconut (Suji/Rava aur nariyal ke ladoo)","ladoo",36,169,2.1,18.5,9.8],["Semolina ladoo with khoya (Suji/Rava aur khoye ke ladoo)","ladoo",29,126,2.0,15.5,6.4],["Semolina ladoo with nuts (Suji/Rava ladoo with nuts)","piece",31,139,1.7,15.1,8.0],["Semolina milk drink (Thari kanji)","cup",263,116,2.6,18.2,3.6],["Semolina porridge (Suji/Rava daliya)","bowl",278,280,10.4,34.4,11.3],["Semolina upma (Suji/Rava upma)","bowl",106,157,3.5,17.3,8.0],["Sesame biscuit (Til ke biscuit)","biscuit",15,62,1.2,7.8,2.8],["Sesame chickpeas brittle (Til aur channe ki chikki)","piece",35,99,3.0,17.7,1.6],["Sesame ladoo (Til ke ladoo)","ladoo",28,109,2.9,12.0,5.4],["Shahi chicken masala","bowl",349,572,34.3,14.2,42.0],["Shahi paneer","bowl",259,406,13.1,17.2,32.0],["Shahi suji halwa","bowl",98,376,3.4,43.7,21.4],["Shahi tukre","tukra",102,193,2.8,42.2,2.6],["Shepherd's pie (vegetarian)","bowl",271,367,13.6,32.6,19.8],["Shepherd's pie (with minced meat)","dish",188,268,14.0,15.1,16.7],["Shishu ahar","serving",133,124,3.5,23.2,1.9],["Short bread cookies","biscuit",18,78,1.1,11.4,3.2],["Snow flakes pudding","bowl",318,303,14.9,25.7,15.8],["Soft Custard (stirred)","bowl",250,272,12.5,27.9,12.6],["Sour cream potato salad","small bowl",227,277,6.6,20.5,18.4],["Sour lentils (Khatti dal)","curry bowl",363,126,8.0,21.9,0.5],["Soya chikki","piece",75,319,5.4,47.3,11.7],["Soya chunks and peas (Nutrinugget matar)","bowl",223,184,6.8,13.0,11.4],["Soya chunks korma (Nutrinugget korma)","bowl",249,327,9.6,19.1,23.6],["Soya roti","roti",50,143,4.6,20.1,4.6],["Soya seekh kebab","kabab",57,66,3.1,5.7,3.4],["Soyabean curry","bowl",120,196,12.5,8.1,12.2],["Spaghetti with meat balls and tomato sauce","shallow dish",556,879,31.2,58.1,59.1],["Spaghetti with paneer balls and tomato sauce","shallow dish",496,786,19.6,63.1,51.7],["Spanish omelette/omlet","egg",null,239,12.5,7.8,17.4],["Spanish rice","plate",217,357,9.1,67.6,4.9],["Spicy chutney sandwich","sandwich",58,144,5.0,19.6,5.5],["Spinach and paneer souffle","souffle dish",451,840,34.1,43.5,60.9],["Spinach and potato (Palak aloo)","bowl",335,192,5.5,19.8,9.4],["Spinach burfi (Palak burfi)","piece",87,106,2.4,11.1,5.9],["Spinach khichri (Palak khichri/khichdi)","serving",150,154,5.2,26.1,2.9],["Spinach mushroom (Palak mushroom)","bowl",295,141,5.7,8.7,8.7],["Spinach mushroom scrambled egg (Palak mushroom bhurji)","plate",116,185,15.5,0.7,13.4],["Spinach mutton (Palak mutton)","bowl",486,390,27.9,16.8,22.9],["Spinach paneer (Palak paneer)","bowl",296,230,11.9,13.1,14.1],["Spinach peanut burfi (Palak aur mungfali ki burfi)","serving",240,253,8.1,32.6,10.5],["Spinach raita (Palak ka raita)","bowl",203,107,8.0,10.3,3.8],["Spinach souffle","small bowl",200,301,14.7,12.6,21.1],["Split bengal gram burfi/fudge (Channa dal burfi)","piece",61,176,2.8,33.5,4.3],["Split bengal gram dal (Channa dal)","bowl",292,291,12.1,29.2,13.5],["Split bengal gram dal and vegetable pulao (Channa dal and vegetable pulao)","plate",442,515,15.9,87.1,10.1],["Split bengal gram sweet rice (Channa dal sweet rice)","plate",220,418,9.1,90.4,1.4],["Split bengal gram with bottle gourd (Channa dal with ghiya/lauki)","bowl",279,204,7.8,19.8,10.0],["Spring basket salad","basket",210,337,7.1,24.4,23.7],["Sprouted moong dal chat","plate",257,83,3.5,15.4,0.8],["Sprouted moong daliya","plate",316,353,8.9,46.7,14.9],["Sprouted moong parantha/paratha","parantha",77,175,3.3,18.6,9.5],["Sprouted moong poha","plate",191,369,10.7,50.9,13.2],["Sprouted moong pulao","plate",408,461,8.9,71.3,14.7],["Sprouted moong raita","bowl",153,93,7.1,9.4,3.3],["Sprouted moong salad","bowl",204,77,4.7,11.2,1.5],["Starfruit preserves","jar",162,210,0.4,54.6,0.2],["Steamed cake with chocolate sauce","small mould",238,719,10.7,69.2,45.3],["Steamed orange pudding","large slice",107,299,2.5,44.6,12.9],["Steeped hot coffee","tea cup",202,32,0.8,6.1,0.7],["Stewed apple with custard","piece",283,263,3.6,52.0,5.2],["Stewed fruit (with pear)","bowl",121,90,0.3,22.0,0.4],["Strawberry and vanilla cake with butter icing","slice",117,432,4.5,51.6,23.8],["Strawberry ice cream","ice cream cup",182,392,7.5,22.3,30.8],["Stuffed baked potatoes","potato",104,104,4.0,11.5,4.6],["Stuffed bittergourd (dry) (Bharwa karela)","bowl",106,231,1.4,2.6,23.7],["Stuffed bittergourd (wet) (Bharwa karele)","bowl",156,254,2.1,7.3,23.9],["Stuffed bottle gourd (Stuffed ghiya/lauki)","portion",355,331,20.7,15.5,20.6],["Stuffed brinjal (Bharwa baingan)","brinjal",55,51,0.8,2.2,4.3],["Stuffed capsicum (Bharwa shimla mirch)","capsicum",125,114,1.7,10.4,7.2],["Stuffed egg omelette/omlet","omelette",262,533,22.5,6.0,46.6],["Stuffed okra (Bharwa bhindi)","bowl",111,104,2.3,4.3,8.5],["Stuffed round gourd (Bharwa tinde)","bowl",248,181,2.7,10.0,14.3],["Stuffed tomatoes (Bharwa tamatar)","tomato",135,126,4.4,8.4,8.2],["Submarine sandwich","hot dog bun",194,422,11.8,26.4,29.8],["Summer cooler","tall glass",495,111,1.8,26.9,0.2],["Sunflower cookies","cookie",183,954,17.4,73.4,66.5],["Sunset and sunrise open sandwich","sandwich",83,200,7.1,15.6,12.5],["Sweet corn soup","bowl",392,126,3.9,14.0,6.4],["Sweet couscous dessert","bowl",230,452,8.8,68.4,17.7],["Sweet Lassi (Meethi lassi)","tall glass",442,158,5.7,28.8,3.0],["Sweet open sandwich","triangle",59,144,2.9,23.2,4.8],["Sweet peach pickle (Aadoo ka achaar)","jar",242,349,1.1,89.4,0.5],["Sweet plain biscuit","biscuit",14,54,0.8,7.2,2.5],["Sweet potato biscuit (Shakarkand ke biscuit)","biscuit",151,447,7.8,57.5,20.1],["Sweet raita (Meetha raita)","bowl",192,191,6.2,34.4,3.4],["Sweet rice (Meethe chawal)","plate",348,749,7.3,148.1,15.9],["Sweet split chickpea roti (Sweet channa dal roti/Puranpoli)","roti",53,196,5.1,33.4,4.2],["Sweetened yogurt (Shrikhand)","bowl",305,327,16.1,48.8,8.8],["Swiss roll","swiss roll",63,159,4.6,30.6,2.4],["Tandoori fish","piece",234,224,26.1,5.5,10.8],["Tandoori parantha/paratha","parantha",56,164,2.8,17.1,9.2],["Thandai","glass",253,256,9.1,23.1,14.9],["Thickened sweetened milk (Rabri)","bowl",220,226,7.7,23.2,11.8],["Tomato and cucumber sandwich (Tamatar aur kheere ka sandwich)","sandwich",79,119,3.2,16.1,5.0],["Tomato aspic","small mould",213,107,14.6,10.7,0.6],["Tomato chicken","bowl",176,197,18.6,3.8,11.8],["Tomato ginger chutney (Tamatar adarak ki chutney)","tablespoon",16,7,0.2,1.5,0.1],["Tomato onion raita (Tamatar aur pyaaz ka raita)","bowl",178,105,6.6,12.6,3.3],["Tomato sandwich (grilled)","sandwich",77,146,4.8,16.3,7.2],["Tossed green salad","small bowl",218,109,2.9,8.3,7.1],["Tossed salad","bowl",341,215,3.5,16.9,14.4],["Triffle pudding","bowl",292,342,8.6,53.3,11.5],["Tutti fruitti biscuit","biscuit",109,457,5.7,57.7,19.5],["Urad sabut special","bowl",442,351,10.3,22.2,24.1],["Urad special dehusked","curry bowl",266,185,8.4,23.6,5.8],["Uttapam","uttapam",68,174,4.2,24.7,6.1],["Vanilla ice cream with apples in hot cherry sauce","dish",251,493,4.4,57.1,28.7],["Vanilla ice cream with egg","ice cream cup",181,389,7.5,21.2,30.8],["Vanilla ice cream without egg","ice cream cup",157,360,4.2,22.4,28.6],["Vanilla souffle","souffle cup",217,409,16.8,32.1,24.3],["Veg paneer stew","bowl",237,345,16.5,24.2,19.9],["Vegetable and cheese pie","dish",485,615,19.5,42.5,40.2],["Vegetable and mayonnaise sandwich","triangle",68,167,3.1,15.8,10.5],["Vegetable biryani/biriyani","plate",302,527,9.5,56.0,28.7],["Vegetable chowmein","plate",300,389,9.2,46.3,19.0],["Vegetable curry with coconut","bowl",372,309,10.3,26.7,17.3],["Vegetable jalfrezi","bowl",101,69,1.4,5.5,4.4],["Vegetable mix","serving",100,174,4.7,36.0,0.9],["Vegetable namkeen jave","plate",365,410,10.7,69.3,9.2],["Vegetable pancake","pancake",117,147,4.5,14.3,7.7],["Vegetable patties","patty",116,303,4.6,24.3,20.5],["Vegetable poha","bowl",98,177,4.8,21.1,7.9],["Vegetable stock","cup",415,73,1.2,4.0,5.7],["Vegetable upma","plate",236,345,11.1,38.8,15.6],["Vegetables stir fry","small bowl",389,120,4.0,12.4,5.7],["Vegetarian club sandwich","triangle",83,164,4.5,16.3,9.4],["Vermicelli kheer (Semiya/Seviyan ki kheer)","bowl",232,279,7.8,36.9,11.6],["Vermicelli porridge (Semiya/Seviyan porridge)","bowl",397,311,9.9,41.9,11.8],["Vermicelli upma (Semiya/Seviyan upma)","bowl",106,158,3.3,17.9,7.9],["Victorian sandwich cake","piece",64,239,3.3,28.7,12.7],["Waldroff salad","bowl",246,349,3.6,27.2,24.8],["Walnut chutney (Akhrot ki chutney)","tablespoon",12,46,1.2,1.1,4.1],["Washed moong dal (Dhuli moong ki dal)","bowl",277,139,7.4,16.4,4.7],["Washed urad dal (Dhuli urad ki dal)","bowl",296,182,7.4,17.3,8.8],["Watercress sandwich","triangle",54,124,2.8,15.2,6.2],["Wheat and gram flour ladoo (Atta besan ladoo)","piece",30,152,2.8,15.3,9.0],["Wheat cake","piece",67,210,3.2,27.5,10.0],["Wheat flakes","bowl",278,313,10.1,43.3,11.1],["Wheat flour and moong dal burfi (Atta aur moong dal ki burfi)","piece",26,116,2.6,15.7,4.8],["Wheat flour and nuts ladoos (Atta nuts ladoos)","ladoo",36,142,3.4,16.1,7.0],["Whey soup","bowl",223,154,7.7,14.0,7.5],["Whole masoor (Masoor ki dal)","bowl",342,185,7.8,18.4,8.6],["Whole moong (Moong ki dal)","bowl",342,184,7.7,17.9,8.8],["Whole moth (Moth ki dal)","bowl",342,188,6.9,19.7,9.0],["Whole urad (Urad ki dal)","bowl",339,183,7.5,17.1,8.9],["Woodapple juice (Bel ka sharbat)","glass",351,120,2.2,22.9,2.5]],"pop":[100,507,520,423,52,714,402,212,343,132,620,468,122,65,232,244,418,695,315,504,380,565,509,586,222,207,200,311,661,515,428,573,85,280,552]}</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r1=n=>Math.round(n*10)/10;
+const fmt=n=>Math.round(n).toLocaleString();
+const sg=(n,d)=>{const a=Math.abs(n).toFixed(d);return(+a===0?'':n>0?'+':'−')+a};
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:null};
+const LB=0.45359237,KCAL_PER_KG=7700;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>key(new Date());
+const pd=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return key(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const short=k=>pd(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const nice=k=>{const t=today();if(k===t)return'Today';if(k===addD(t,-1))return'Yesterday';return pd(k).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})};
+const monday=k=>{const d=pd(k);return addD(k,-((d.getDay()+6)%7))};
+
+/* ---------- food data ---------- */
+/* Basics: [name, serving, grams, kcal, protein, carbs, fat, source]. USDA FoodData Central unless marked Label (typical Indian pack label). */
+const BASIC=[
+['Chicken breast, cooked','100 g',100,165,31,0,3.6,'USDA'],['Egg, boiled','1 large',50,78,6.3,0.6,5.3,'USDA'],['Egg white','1 large',33,17,3.6,0.2,0.1,'USDA'],
+['Egg omelette, plain','2 eggs',122,188,13.2,0.8,14.6,'USDA'],['Greek yogurt, nonfat','1 pot',170,100,17.3,6.1,0.7,'USDA'],['Curd / dahi, whole milk','1 katori',100,61,3.5,4.7,3.3,'USDA'],
+['Curd / dahi, low fat','1 katori',100,63,5.3,7,1.6,'USDA'],['Whey protein','1 scoop',30,120,24,3,1.5,'Label'],['Milk, toned','1 glass (250 ml)',250,145,7.5,11.8,7.5,'Label'],
+['Milk, whole','1 glass (250 ml)',250,157,8.1,12.4,8.4,'USDA'],['Milk, skim','1 glass (250 ml)',250,88,8.7,12.8,0.2,'USDA'],['Paneer','100 g',100,265,18.3,1.2,20.8,'Label'],
+['Tofu, firm','100 g',100,144,17.3,2.8,8.7,'USDA'],['Soya chunks, dry','30 g',30,104,15.6,10,0.2,'Label'],['Tuna in water, drained','100 g',100,116,25.5,0,0.8,'USDA'],
+['Salmon, cooked','100 g',100,206,22.1,0,12.4,'USDA'],['Lentils, boiled (no tadka)','1 cup',198,230,17.9,39.9,0.8,'USDA'],['Chickpeas, boiled','1 cup',164,269,14.5,45,4.2,'USDA'],
+['Kidney beans, boiled','1 cup',177,225,15.3,40.4,0.9,'USDA'],['Makhana (lotus seeds), plain','25 g',25,83,3.9,16.1,0.5,'USDA'],['White rice, cooked','1 cup',158,205,4.3,44.5,0.4,'USDA'],
+['Brown rice, cooked','1 cup',195,248,5.5,51.7,2,'USDA'],['Oats, rolled (dry)','40 g',40,152,5.3,27.1,2.6,'USDA'],['Bread, whole wheat','1 slice',32,81,4,13.8,1.1,'USDA'],
+['Bread, white','1 slice',25,66,2.3,12.7,0.8,'USDA'],['Pasta, cooked','1 cup',140,221,8.1,43.2,1.3,'USDA'],['Potato, boiled','1 medium',150,129,2.6,30,0.2,'USDA'],
+['Sweet potato, baked','1 medium',114,103,2.3,23.6,0.2,'USDA'],['Samosa','1 medium',60,186,3.1,19.8,10.2,'USDA'],['Puri, fried','1 puri',25,102,1.7,9.8,6.2,'USDA'],
+['Medu vada','1 vada',50,133,6.4,16.6,4.9,'USDA'],['Banana','1 medium',118,105,1.3,27,0.4,'USDA'],['Apple','1 medium',182,95,0.5,25,0.3,'USDA'],
+['Orange / mosambi','1 medium',131,62,1.2,15.4,0.2,'USDA'],['Mango','1 cup sliced',165,99,1.4,24.7,0.6,'USDA'],['Papaya','1 cup',145,62,0.7,15.7,0.4,'USDA'],
+['Watermelon','1 cup',152,46,0.9,11.5,0.2,'USDA'],['Grapes','1 cup',151,104,1.1,27.3,0.2,'USDA'],['Pomegranate seeds','½ cup',87,72,1.5,16.3,1,'USDA'],
+['Guava','1 fruit',55,37,1.4,7.9,0.5,'USDA'],['Pineapple','1 cup',165,83,0.9,21.6,0.2,'USDA'],['Chikoo (sapodilla)','1 fruit',170,141,0.7,33.9,1.9,'USDA'],
+['Dates, medjool','1 date',24,66,0.4,18,0,'USDA'],['Tomato','1 medium',123,22,1.1,4.8,0.2,'USDA'],['Cucumber','100 g',100,15,0.7,3.6,0.1,'USDA'],
+['Carrot','1 medium',61,25,0.6,5.8,0.1,'USDA'],['Broccoli, cooked','1 cup',156,55,3.7,11.2,0.6,'USDA'],['Avocado','½ fruit',68,114,1.3,5.9,10.5,'USDA'],
+['Almonds','28 g (about 23)',28,164,6,6.1,14.2,'USDA'],['Cashews','28 g',28,157,5.2,8.6,12.4,'USDA'],['Walnuts','28 g',28,185,4.3,3.9,18.5,'USDA'],
+['Peanuts, roasted','28 g',28,164,6.8,6,13.9,'USDA'],['Peanut butter','2 tbsp',32,188,8,6.4,16,'USDA'],['Ghee','1 tsp',5,45,0,0,5,'USDA'],
+['Butter','1 tsp',5,36,0,0,4.1,'USDA'],['Cooking oil (any)','1 tsp',4.5,40,0,0,4.5,'USDA'],['Sugar','1 tsp',4,16,0,4.2,0,'USDA'],
+['Honey','1 tbsp',21,64,0.1,17.3,0,'USDA'],['Dark chocolate 70–85%','20 g',20,120,1.6,9.2,8.5,'USDA'],['Protein bar (typical)','1 bar',60,210,20,22,7,'Label'],
+['Pizza, cheese','1 slice',107,285,12.2,35.7,10.4,'USDA'],['French fries','medium',117,365,4,48,17,'USDA'],['Cola','330 ml can',330,139,0,35,0,'USDA'],['Beer','355 ml',355,153,1.6,12.6,0,'USDA']];
+let DB={rows:[],pop:[]};try{DB=JSON.parse($('#fooddb').textContent)}catch(e){}
+const FOODS=BASIC.map(a=>({n:a[0],s:a[1],g:a[2],k:a[3],p:a[4],c:a[5],f:a[6],src:a[7]})).concat(DB.rows.map(r=>({n:r[0],s:'1 '+r[1],g:r[2],k:r[3],p:r[4],c:r[5],f:r[6],src:'INDB'})));
+const POP=DB.pop.map(i=>i+BASIC.length).concat([1,5,11,7,13,28,31,22,0]);
+const SRC={USDA:'USDA FoodData Central',INDB:'Indian Nutrient Databank (2024)',Label:'Typical pack label',AI:'Claude estimate',Mine:'Your own entry'};
+const servingTxt=x=>x.s+(x.g?` (${r1(x.g)} g)`:'');
+const SYN={chole:['chole','channa','chana','chickpea'],chana:['chana','channa','chickpea','chole'],channa:['channa','chana','chickpea'],rajma:['rajma','kidney'],curd:['curd','dahi','yogurt'],dahi:['dahi','curd','yogurt'],bhindi:['bhindi','okra'],aloo:['aloo','potato'],gobi:['gobi','gobhi','cauliflower'],gobhi:['gobhi','cauliflower'],roti:['roti','chapati'],chapati:['chapati','roti'],biryani:['biryani','biriyani'],khichdi:['khichdi','khichri','khitchdi'],paratha:['paratha','parantha'],sabzi:['sabzi','sabji','subji'],egg:['egg','anda'],anda:['anda','egg'],chai:['chai','tea'],tea:['tea','chai'],baingan:['baingan','brinjal','eggplant'],palak:['palak','spinach'],matar:['matar','pea'],keema:['keema','minced'],sambhar:['sambar'],kadhi:['kadhi','kadi'],puri:['puri','poori'],poori:['poori','puri'],vada:['vada','vadai'],murgh:['murgh','chicken']};
+function search(q,list){
+ const ws=q.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!ws.length)return[];
+ const alts=ws.map(w=>SYN[w]||[w]);
+ return list.map(x=>{const n=x.n.toLowerCase();if(!alts.every(a=>a.some(w=>n.includes(w))))return null;let s=0;const a0=alts[0];
+  if(a0.some(w=>n.startsWith(w)))s+=4;else if(a0.some(w=>new RegExp('(^|[^a-z])'+w.replace(/[^a-z0-9]/g,'')).test(n)))s+=2;if(x.src!=='INDB')s+=.5;return[x,s-n.length/120]}).filter(Boolean).sort((a,b)=>b[1]-a[1]).slice(0,60).map(a=>a[0]);
+}
+const EMO=[[/\btea\b|chai|kehwa/i,'🍵'],[/coffee|espresso/i,'☕'],[/ice cream|kulfi/i,'🍨'],[/cake|gateau|pastry|muffin|brownie/i,'🍰'],[/cookie|biscuit|nankhatai/i,'🍪'],
+[/ladoo|laddu|burfi|barfi|halwa|kheer|payasam|jamun|jalebi|rasgulla|pudding|custard|peda|sandesh|chikki|fudge|souffle|\bpie\b|tart|sweet rice|shrikhand|mousse/i,'🍮'],
+[/lassi|milk|shake|smoothie|nog|chaas|chhach/i,'🥛'],[/juice|sharbat|sherbet|panna|drink|cooler|lemonade|punch|cola|soda/i,'🧃'],[/beer|wine/i,'🍺'],
+[/egg|omelet|anda\b/i,'🥚'],[/chicken|murgh/i,'🍗'],[/mutton|lamb|keema|meat|kebab|kabab|beef|pork|gushtaba/i,'🍖'],[/fish|prawn|shrimp|machli|tuna|salmon/i,'🐟'],
+[/raita|curd|dahi|yogurt|yoghurt/i,'🥣'],[/paneer|cheese|tofu/i,'🧀'],[/dosa|uttapam|cheela|chilla|pancake|pesarattu|appam/i,'🥞'],[/idli/i,'🍙'],
+[/roti|chapati|paratha|parantha|naan|kulcha|thepla|puri|poori|bhatura|phulka|tortilla|wrap|roll|puranpoli/i,'🫓'],
+[/samosa|kachori|pakora|pakoda|bonda|vada|cutlet|tikki|momo|spring roll|fritter|patt(y|ies)|dhokla|khaman|muthia/i,'🥟'],
+[/biryani|biriyani|pulao|rice|khichdi|khichri|khitchdi|bhaat|chawal/i,'🍚'],[/sandwich|burger/i,'🥪'],[/toast|bread|\bpav\b|\bbun\b/i,'🍞'],[/fries/i,'🍟'],[/soya|chickpea|kidney bean/i,'🫘'],[/pizza/i,'🍕'],
+[/pasta|spaghetti|macaroni|noodle|chowmein|maggi|lasagne/i,'🍝'],[/soup|stew|rasam/i,'🍲'],[/salad|chaat|sprout/i,'🥗'],
+[/dal|sambar|rajma|chana|channa|chole|lentil|bean|kadhi/i,'🍛'],[/poha|upma|daliya|porridge|oats|muesli|cereal|flakes|murmura/i,'🥣'],
+[/banana/i,'🍌'],[/apple/i,'🍎'],[/mango/i,'🥭'],[/orange|mosambi/i,'🍊'],[/grape/i,'🍇'],[/watermelon/i,'🍉'],[/pineapple/i,'🍍'],[/papaya|guava|chikoo|pomegranate|fruit|date/i,'🍑'],
+[/avocado/i,'🥑'],[/broccoli|spinach|palak|saag|methi|greens|cucumber/i,'🥬'],[/tomato/i,'🍅'],[/carrot/i,'🥕'],[/potato|aloo/i,'🥔'],
+[/peanut|almond|nut|cashew|walnut|makhana|lotus/i,'🥜'],[/oil|ghee|butter/i,'🧈'],[/honey|sugar|jaggery/i,'🍯'],[/chocolate|protein bar/i,'🍫'],[/whey|protein/i,'💪'],
+[/curry|sabzi|sabji|subji|masala|korma|bhaji|bhujia|kofta|gobhi|bhindi|baingan|matar|kurma|fry/i,'🍛']];
+const emo=n=>{for(const[r,e]of EMO)if(r.test(n))return e;return'🍽️'};
+const PAST=['var(--yellow)','var(--blue)','var(--pink)','var(--green)','var(--peach)','var(--teal)','var(--lilac)'];
+const tint=n=>{let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return PAST[h%PAST.length]};
+const emoChip=(n,e)=>`<span class="emo" style="background:${tint(n)}" aria-hidden="true">${e||emo(n)}</span>`;
+
+const ACT=[[1.2,'Mostly sitting','Desk job, under 5,000 steps, no workouts'],[1.375,'Lightly active','5,000–7,500 steps, or 1–3 workouts a week'],
+[1.55,'Moderately active','7,500–10,000 steps and 3–5 workouts a week'],[1.725,'Very active','10,000+ steps and hard training 6–7 days a week'],[1.9,'Extremely active','Physical job plus hard daily training']];
+const PACES={lose:[[0.25,'Gentle','Easiest to stick to'],[0.5,'Steady','Best balance: keeps muscle'],[0.75,'Faster','More hunger, more effort'],[1,'Aggressive','Short phases only']],
+gain:[[0.25,'Lean gain','Least fat gained'],[0.5,'Faster gain','Good for beginners']]};
+const MEALS=['Breakfast','Lunch','Dinner','Snacks'],MEMO=['🍳','🍱','🍛','🍎'];
+
+/* ---------- state + storage ---------- */
+const S={profile:null,myFoods:[],tdeeOverride:null,prefs:{},w:{},days:{}};
+const LS='mochi-fuel-v1';
+try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&typeof j==='object')Object.assign(S,j)}catch(e){}
+if(!S.prefs)S.prefs={};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+let col=null,syncState='local',booting=!!(window.claude&&window.claude.use),flushing=false,ft=null;
+const dirty=new Set(),inflight=new Set();
+const monthOf=k=>'m-'+k.slice(0,7);
+function body(id){
+ if(id==='profile')return{profile:S.profile,myFoods:S.myFoods,tdeeOverride:S.tdeeOverride,prefs:S.prefs};
+ if(id==='weights')return{w:S.w};
+ const m=id.slice(2),days={};for(const k in S.days)if(k.startsWith(m)&&S.days[k].e.length+Object.keys(S.days[k].h||{}).length)days[k]=S.days[k];
+ return{kind:'month',days};
+}
+function touch(id){dirty.add(id);saveLocal();clearTimeout(ft);ft=setTimeout(flush,400)}
+async function flush(){
+ if(!col||flushing)return;flushing=true;
+ while(dirty.size){
+  const id=dirty.values().next().value;dirty.delete(id);inflight.add(id);
+  const b=JSON.parse(JSON.stringify(body(id)));
+  try{await col.doc(id).set(b)}catch(e){
+   if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,700+Math.random()*900));try{await col.doc(id).set(b)}catch(e2){syncState='error'}}
+   else syncState=e&&e.code==='quota_exceeded'?'full':'error';
+  }
+  inflight.delete(id);
+ }
+ flushing=false;
+}
+function applySnap(snap){
+ for(const d of snap.docs){
+  const id=d.id;if(dirty.has(id)||inflight.has(id))continue;
+  const v=JSON.parse(JSON.stringify(d.data()||{}));
+  if(id==='profile'){S.profile=v.profile||null;S.myFoods=Array.isArray(v.myFoods)?v.myFoods:[];S.tdeeOverride=v.tdeeOverride||null;if(v.prefs&&typeof v.prefs==='object'){S.prefs=v.prefs;if(v.prefs.theme){try{localStorage.setItem('mochi-theme',v.prefs.theme)}catch(e){}}applyTheme()}}
+  else if(id==='weights')S.w=v.w&&typeof v.w==='object'?v.w:{};
+  else if(id.startsWith('m-')){const m=id.slice(2);for(const k of Object.keys(S.days))if(k.startsWith(m))delete S.days[k];Object.assign(S.days,v.days||{})}
+ }
+ saveLocal();
+}
+async function initDb(){
+ if(!booting){syncState='local';return}
+ const bootT=setTimeout(()=>{if(booting){booting=false;render(true)}},4500);
+ try{
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  const uid=db&&user?await user.id():null;
+  if(!db||!uid)throw 0;
+  col=db.collection('data/users/'+uid);
+  let first=true;const slowT=setTimeout(()=>{if(syncState!=='cloud'){syncState='slow';if(cur()==='me')safeRender()}},10000);
+  col.onSnapshot(snap=>{
+   if(!snap.metadata.fromCache){clearTimeout(slowT);if(syncState!=='error')syncState='cloud';
+    if(first){first=false;if(snap.empty&&S.profile){touch('profile');touch('weights');for(const m of new Set(Object.keys(S.days).map(monthOf)))touch(m)}}}
+   applySnap(snap);
+   if(booting){booting=false;clearTimeout(bootT);render(true)}else safeRender();
+  },()=>{syncState='local';if(booting){booting=false;clearTimeout(bootT)}safeRender()});
+  flush();
+ }catch(e){syncState='local';booting=false;clearTimeout(bootT);render(true)}
+}
+let sampleFn=null,canImg=false;
+async function initAI(){
+ if(!(window.claude&&window.claude.use))return;
+ try{sampleFn=await claude.use('sample');if(sampleFn&&sampleFn.limits){const l=await sampleFn.limits();canImg=!!(l&&l.images)}}catch(e){}
+}
+
+/* ---------- theme ---------- */
+let localTheme=null;try{localTheme=localStorage.getItem('mochi-theme')}catch(e){}
+const themePref=()=>S.prefs.theme||localTheme||'auto';
+const isDark=()=>{const t=themePref();if(t!=='auto')return t==='dark';const v=document.documentElement.dataset.theme;if(v==='dark'||v==='light')return v==='dark';return matchMedia('(prefers-color-scheme: dark)').matches};
+function applyTheme(){const t=themePref(),r=document.documentElement;if(t==='auto')r.removeAttribute('data-mode');else r.setAttribute('data-mode',t);$('#tc').setAttribute('content',isDark()?'#000000':'#ffffff')}
+function setTheme(t){S.prefs.theme=t;try{localStorage.setItem('mochi-theme',t)}catch(e){}applyTheme();if(S.profile)touch('profile');else saveLocal()}
+applyTheme();
+new MutationObserver(()=>{applyTheme();const b=$('[data-act=theme]');if(b)b.innerHTML=themeIcon()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const themeIcon=()=>isDark()?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+const themeBtn=()=>`<button class="ib" data-act="theme" aria-label="${isDark()?'Switch to light mode':'Switch to dark mode'}">${themeIcon()}</button>`;
+
+/* ---------- maths ---------- */
+const U=()=>S.profile&&S.profile.unit==='lb'?'lb':'kg';
+const toU=kg=>U()==='lb'?kg/LB:kg;
+const fromU=v=>U()==='lb'?v*LB:v;
+const wf=kg=>toU(kg).toFixed(1);
+const wList=()=>Object.keys(S.w).sort().map(k=>({k,v:S.w[k]}));
+function trend(L){let t=null,prev=null;return L.map(p=>{if(t===null)t=p.v;else{const g=Math.max(1,diff(prev,p.k));t+=(1-Math.pow(0.9,g))*(p.v-t)}prev=p.k;return{k:p.k,v:p.v,t}})}
+function slope(P){const n=P.length;if(n<2)return null;let sx=0,sy=0,sxx=0,sxy=0;for(const p of P){sx+=p.x;sy+=p.y;sxx+=p.x*p.x;sxy+=p.x*p.y}const d=n*sxx-sx*sx;return d?(n*sxy-sx*sy)/d:null}
+function weekRate(){const L=wList();if(L.length<3)return null;const last=L[L.length-1].k;const P=L.filter(p=>diff(p.k,last)<=20);if(P.length<3||diff(P[0].k,last)<6)return null;return slope(P.map(p=>({x:diff(P[0].k,p.k),y:p.v})))*7}
+function curKg(){const T=trend(wList());return T.length?T[T.length-1].t:(S.profile?S.profile.kg:70)}
+function targets(P=S.profile,kgIn){
+ if(!P)return null;
+ const kg=kgIn||curKg(),h=P.cm/100,bmi=kg/(h*h);
+ const msj=10*kg+6.25*P.cm-5*P.age+(P.sex==='m'?5:-161);
+ const lbm=P.bf?kg*(1-P.bf/100):null,km=lbm?370+21.6*lbm:null,bmr=km||msj;
+ const act=ACT[P.act][0],tdeeF=bmr*act,ovr=S.tdeeOverride&&P===S.profile?S.tdeeOverride.v:null,tdee=ovr||tdeeF;
+ const pace=P.goal==='maintain'?0:P.pace,rateKg=kg*pace/100,sign=P.goal==='lose'?-1:P.goal==='gain'?1:0;
+ const delta=sign*rateKg*KCAL_PER_KG/7,floor=P.sex==='m'?1500:1200;
+ let kcal=Math.round((tdee+delta)/10)*10;const floored=kcal<floor;if(floored)kcal=floor;
+ let refW=kg,refWhy='your body weight';
+ if(lbm){refW=Math.min(kg,lbm/(1-(P.sex==='m'?.15:.25)));if(refW<kg)refWhy='your weight at '+(P.sex==='m'?15:25)+'% body fat'}
+ else if(bmi>25){refW=Math.min(kg,Math.max(25*h*h,P.goalKg||0));if(refW<kg)refWhy=P.goalKg&&P.goalKg>25*h*h?'your goal weight':'a BMI-25 weight for your height'}
+ const gpk=P.goal==='lose'?2.2:P.goal==='gain'?2.0:1.6,pro=Math.round(gpk*refW/5)*5;
+ let fat=Math.max(kcal*.25/9,.6*refW),carb=(kcal-pro*4-fat*9)/4;
+ if(carb<50){fat=Math.max(kcal*.2/9,.5*refW);carb=Math.max(0,(kcal-pro*4-fat*9)/4)}
+ return{kg,bmi,msj,km,lbm,bmr,act,tdeeF,tdee,ovr,pace,rateKg,delta,kcal,floored,floor,refW,refWhy,gpk,pro,fat:Math.round(fat),carb:Math.round(carb),
+  fiber:Math.round(kcal*14/1000),water:Math.max(2,r1(kg*.035)),steps:P.goal==='gain'?7000:8000};
+}
+const getDay=k=>S.days[k]||(S.days[k]={e:[],h:{}});
+function tot(k){const t={k:0,p:0,c:0,f:0},d=S.days[k];if(d)for(const e of d.e){t.k+=e.k*e.q;t.p+=e.p*e.q;t.c+=e.c*e.q;t.f+=e.f*e.q}return t}
+function status(k,T){const d=S.days[k];if(!d||!d.e.length)return'none';const x=tot(k).k;if(x>T.kcal+100)return'over';if(x<T.kcal-400)return k===today()?'none':'under';return'ok'}
+function streak(){let n=0,k=today();if(!(S.days[k]&&S.days[k].e.length))k=addD(k,-1);while(S.days[k]&&S.days[k].e.length){n++;k=addD(k,-1)}return n}
+function measured(){
+ const t=today(),start=addD(t,-28),logged=[];
+ for(let k=start;k<t;k=addD(k,1)){const x=tot(k).k;if(x>500)logged.push(x)}
+ const W=wList().filter(p=>p.k>=start),span=W.length?diff(W[0].k,W[W.length-1].k):0;
+ if(logged.length<10||W.length<6||span<14)return{ready:false,logged:logged.length,wn:W.length,span};
+ const s=slope(W.map(p=>({x:diff(start,p.k),y:p.v}))),avg=logged.reduce((a,b)=>a+b,0)/logged.length;
+ return{ready:true,v:Math.round((avg-s*KCAL_PER_KG)/10)*10,avg,s,logged:logged.length};
+}
+
+/* ---------- Mochi ---------- */
+function mochi(m){
+ const D='#2b1a12';
+ const eyes={happy:`<path d="M41 68q5-7 10 0M69 68q5-7 10 0" stroke="${D}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
+  cheer:`<path d="M40 66l6 4-6 4M80 66l-6 4 6 4" stroke="${D}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  proud:`<ellipse cx="46" cy="67" rx="4.2" ry="5.6" fill="${D}"/><ellipse cx="74" cy="67" rx="4.2" ry="5.6" fill="${D}"/><circle cx="47.5" cy="65" r="1.6" fill="#fff"/><circle cx="75.5" cy="65" r="1.6" fill="#fff"/>`,
+  worry:`<ellipse cx="46" cy="68" rx="4" ry="5" fill="${D}"/><ellipse cx="74" cy="68" rx="4" ry="5" fill="${D}"/><path d="M39 59l11-4M81 59l-11-4" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/>`,
+  sleepy:`<path d="M41 68h10M69 68h10" stroke="${D}" stroke-width="3.2" stroke-linecap="round"/>`};
+ const mouth={happy:`<path d="M53 78q7 7 14 0" stroke="${D}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  cheer:`<path d="M51 76q9 14 18 0z" fill="#7a2614"/><path d="M55 80q5 4 10 0" fill="#ff7f8c"/>`,
+  proud:`<path d="M52 77q8 8 16 0" stroke="${D}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  worry:`<path d="M53 82q7-6 14 0" stroke="${D}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  sleepy:`<ellipse cx="60" cy="80" rx="3.5" ry="4" fill="#7a2614"/>`};
+ const arm=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="6.5" ry="9.5" transform="rotate(${r} ${x} ${y})" fill="url(#mb)"/>`;
+ const arms=m==='cheer'?arm(17,52,-30)+arm(103,52,30):m==='proud'?arm(16,82,25)+`<g transform="rotate(-35 103 58)"><rect x="96" y="55" width="16" height="4" rx="2" fill="#5b4a40"/><rect x="92" y="50" width="6" height="14" rx="2" fill="#3a2c24"/><rect x="110" y="50" width="6" height="14" rx="2" fill="#3a2c24"/></g>`+arm(102,66,-20):arm(16,82,25)+arm(104,82,-25);
+ const B='M60 24C90 24 106 50 106 76c0 24-20 32-46 32S14 100 14 76C14 50 30 24 60 24z';
+ return `<svg class="mochi" viewBox="0 0 120 124" role="img" aria-label="Mochi looks ${m}"><defs><linearGradient id="mb" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fffdf9"/><stop offset="1" stop-color="#ffe0c8"/></linearGradient><clipPath id="mc"><path d="${B}"/></clipPath></defs>
+ <ellipse cx="60" cy="114" rx="36" ry="5" fill="rgba(0,0,0,.16)"/>
+ <g class="bob">${arms}<path d="${B}" fill="url(#mb)"/><g clip-path="url(#mc)"><ellipse cx="78" cy="104" rx="46" ry="26" fill="#ffc9a3" opacity=".55"/></g>
+ <path d="M30 52q10-20 30-22" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+ <path d="M60 25q-1-8 2-13" stroke="#3f8a1c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M62 13q10-7 16 1-9 6-16-1z" fill="#6fb02f"/><path d="M61 15q-9-6-14 1 8 5 14-1z" fill="#3f8a1c"/>
+ <ellipse cx="37" cy="78" rx="6.5" ry="3.8" fill="#ff8f9c" opacity=".75"/><ellipse cx="83" cy="78" rx="6.5" ry="3.8" fill="#ff8f9c" opacity=".75"/>
+ <g class="eyes">${eyes[m]||eyes.happy}</g>${mouth[m]||mouth.happy}${m==='sleepy'?'<text x="88" y="40" font-family="Lexend,sans-serif" font-size="14" font-weight="600" fill="#2b1a12">z</text><text x="97" y="30" font-family="Lexend,sans-serif" font-size="10" font-weight="600" fill="#2b1a12">z</text>':''}</g></svg>`;
+}
+function mood(t,T,k){
+ const isT=k===today(),hr=new Date().getHours(),left=T.kcal-t.k,pl=T.pro-t.p,n=(S.days[k]&&S.days[k].e.length)||0;
+ if(!n&&isT&&hr<11)return['sleepy','Morning! Weigh in after the bathroom, before breakfast. Then log your first meal.'];
+ if(!n)return['happy',isT?'Nothing logged yet. Tap + and I\'ll keep count.':'Nothing logged for this day. Tap + to fill it in.'];
+ if(left<-150)return['worry',`${fmt(-left)} kcal over. One day won't undo your week. Back on plan at the next meal.`];
+ if(left<=150&&pl<=10)return['cheer','Calories and protein both on target. Perfect day! 🎉'];
+ if(isT&&hr>=16&&pl>30)return['worry',`${fmt(pl)} g protein to go. Curd, paneer, eggs, chicken or a whey shake would close it.`];
+ if(left<=150)return['proud','Right on your calorie target.'+(pl>10?` Just ${fmt(pl)} g protein left.`:'')];
+ return['happy',`${fmt(left)} kcal and ${fmt(Math.max(0,pl))} g protein left. You're not starting from scratch, you're finishing.`];
+}
+
+/* ---------- motion helpers ---------- */
+const lastN={},lastBar={};
+function animate(root,entering){
+ root.querySelectorAll('[data-count]').forEach(el=>{
+  const k=el.dataset.key,to=+el.dataset.count,from=lastN[k]!=null?lastN[k]:(entering?0:to);lastN[k]=to;
+  if(reduce||from===to){el.textContent=fmt(to);return}
+  const t0=performance.now(),dur=entering?900:600;el.textContent=fmt(from);
+  const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+ });
+ const bars=[...root.querySelectorAll('[data-bar]')];
+ bars.forEach(el=>{const k=el.dataset.bar,prop=el.dataset.dim||'width';el.style[prop]=(lastBar[k]!=null?lastBar[k]:(entering||!reduce?0:+el.dataset.v))+'%'});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>bars.forEach(el=>{const prop=el.dataset.dim||'width';el.style[prop]=el.dataset.v+'%';lastBar[el.dataset.bar]=+el.dataset.v})));
+}
+const bar=(k,v,dim)=>`data-bar="${k}" data-v="${Math.max(0,Math.min(100,v)).toFixed(1)}"${dim?` data-dim="${dim}"`:''}`;
+const cnt=(k,v)=>`<span data-count="${Math.round(v)}" data-key="${k}">${fmt(v)}</span>`;
+
+/* ---------- views ---------- */
+let viewDate=today(),lastT=today(),chartRange=30,draft=null,ro=null,lastView=null,popHab=null;
+const cur=()=>{const h=location.hash.slice(1);return['today','weight','plan','me'].includes(h)?h:'today'};
+function render(forceEnter){
+ const v=$('#view'),V=S.profile?cur():'welcome',entering=forceEnter||V!==lastView;lastView=V;
+ document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===cur()));
+ if(ro){ro.disconnect();ro=null}
+ if(!S.profile){$('.tabs').style.display='none';v.innerHTML=booting?`<div class="welcome pad"><div class="blob">${mochi('sleepy')}</div><h1>Mochi Fuel</h1><p>Fetching your log…</p></div>`:viewWelcome()}
+ else{$('.tabs').style.display='';v.innerHTML=V==='weight'?viewWeight():V==='plan'?viewPlan():V==='me'?viewMe():viewToday();if(V==='weight')mountChart()}
+ v.classList.toggle('enter',entering&&!reduce);
+ animate(v,entering);
+ if(popHab){const b=v.querySelector(`[data-h="${popHab}"]`);if(b)b.classList.add('pop');popHab=null}
+}
+let needRender=false;
+function safeRender(){const a=document.activeElement;if(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){needRender=true;return}render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){needRender=false;render()}},50));
+
+function weekStrip(T){
+ const t=today(),end=addD(t,-7*Math.floor(diff(viewDate,t)/7)),m0=addD(end,-6),ds=[...Array(7)].map((_,i)=>addD(m0,i));
+ const lbl=pd(viewDate).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ return`<div class="wk pad" style="--i:1"><div class="wkh"><b>${esc(nice(viewDate))}</b><div><button class="sm" data-act="wkm" data-d="-7" aria-label="Previous week">‹</button><button class="sm" data-act="wkm" data-d="7" aria-label="Next week" ${end>=t?'disabled':''}>›</button></div></div>
+ <div class="days" aria-label="${esc(lbl)}">${ds.map(k=>{const d=pd(k),st=k>t?'none':status(k,T);return`<button class="day ${st}${k===viewDate?' sel':''}" data-act="pick-day" data-k="${k}" ${k>t?'disabled':''} aria-label="${esc(nice(k))}"><span>${d.toLocaleDateString(undefined,{weekday:'short'}).slice(0,3)}</span><i>${d.getDate()}</i></button>`}).join('')}</div></div>`;
+}
+function viewToday(){
+ const k=viewDate,T=targets(),t=tot(k),[m,msg]=mood(t,T,k),d=S.days[k]||{e:[],h:{}},over=t.k>T.kcal,isT=k===today();
+ const wt=S.w[k],tr=weekRate(),h=d.h||{},st=streak();
+ const meals=MEALS.map((mn,i)=>{const es=d.e.filter(e=>e.m===i),mk=es.reduce((a,e)=>a+e.k*e.q,0);
+  return`<div class="ml"><div class="mh">${emoChip(mn,MEMO[i])}<h3>${mn}</h3><span class="k">${mk?fmt(mk)+' kcal':''}</span><button class="mini-add" data-act="add" data-m="${i}" aria-label="Add to ${mn}">+</button></div>
+  ${es.map(e=>`<button class="ent" data-act="edit" data-id="${esc(e.id)}"><span class="n"><b>${esc(e.n)}</b><small>${e.q!==1?esc(+e.q.toFixed(2))+' × ':''}${esc(e.s||'1 serving')} · P ${fmt(e.p*e.q)} C ${fmt(e.c*e.q)} F ${fmt(e.f*e.q)}</small></span><span class="kc">${fmt(e.k*e.q)}</span></button>`).join('')}</div>`}).join('');
+ const H=[['pro','💪','Hit your protein',`${fmt(T.pro)} g`,t.p>=T.pro-5,1],['cal','🔥','Within calories',`${fmt(T.kcal)} kcal`,d.e.length>0&&t.k<=T.kcal+50&&(S.profile.goal!=='gain'||t.k>=T.kcal-150),1],['wt','⚖️','Weighed in','Morning, before food',wt!=null,1],
+  ['steps','👟',`${fmt(T.steps)}+ steps`,'Tap when done',!!h.steps],['lift','🏋️','Strength training','Or a planned rest day',!!h.lift],['sleep','😴','7+ hours of sleep','Tap when done',!!h.sleep],['water','💧',`${T.water} L of water`,'Tap when done',!!h.water]];
+ const done=H.filter(x=>x[4]).length;
+ const pp=T.pro?t.p/T.pro*100:0;
+ return`<header class="top pad" style="--i:0"><div class="brand">mochi<span>.</span></div>${themeBtn()}</header>
+ ${weekStrip(T)}
+ <section class="bento pad">
+ <div class="t cal span${over?' over':''}" style="--i:2"><div class="lab">Calories ${isT?'today':'eaten'}</div><span class="big num">${cnt('kc',t.k)}</span><div class="of">of ${fmt(T.kcal)} kcal</div>
+  <div class="row"><span>${over?`${fmt(t.k-T.kcal)} over`:`${fmt(T.kcal-t.k)} left`}</span><span>${Math.round(t.k/T.kcal*100)}%</span></div><div class="trk"><i ${bar('kc',t.k/T.kcal*100)}></i></div></div>
+ <div class="t cream" style="--i:3"><div class="lab">Protein</div><span class="mid num">${cnt('pr',t.p)}g</span><div class="of" style="font-size:14px;opacity:.7;margin-top:4px">of ${fmt(T.pro)}g</div><div class="trk"><i ${bar('pr',pp)}></i></div></div>
+ <button class="t log" data-act="add" style="--i:4"><span class="plus">+</span><span><b>Log food</b><small>Search, describe or snap a photo</small></span></button>
+ <div class="t coach span" style="--i:5"><div>${mochi(m)}</div><div><span class="pill">Mochi says</span><p>${esc(msg)}</p></div></div>
+ <div class="t panel span" style="--i:6"><div class="ph"><h2>Macros</h2><span class="cnt">eaten / goal</span></div><div class="macs">
+  ${[['Protein',t.p,T.pro,'--blue','p'],['Carbs',t.c,T.carb,'--pink','c'],['Fat',t.f,T.fat,'--green','f']].map(([n,a,b,c,id])=>`<div class="col" style="--c:var(${c})"><i style="background:var(${c})" ${bar('m'+id,b?a/b*100:0,'height')}></i><span>${n}<b>${fmt(a)}g</b>of ${fmt(b)}g</span></div>`).join('')}</div></div>
+ <button class="t wt" data-act="wlog" style="--i:7"><span class="lab" style="opacity:.8">⚖️ Weight</span><span class="mid num">${wf(curKg())}</span><small>${U()} trend${tr!=null?` · ${tr<=0?'↓':'↑'} ${toU(Math.abs(tr)).toFixed(2)}/wk`:''}</small><small style="margin-top:2px">${wt!=null?`Logged ${wf(wt)} ✓`:'Tap to log'}</small></button>
+ <div class="t streak" style="--i:8"><div class="lab">🔥 Streak</div><span class="mid num">${cnt('st',st)}</span><small>${st===1?'day':'days'} logged in a row</small></div>
+ <div class="t panel span" style="--i:9"><div class="ph"><h2>${isT?"Today's meals":'Meals'}</h2><button class="bpill" data-act="add">Add a meal</button></div>${meals}</div>
+ <div class="t panel span" style="--i:10"><div class="ph"><h2>Daily habits</h2><span class="cnt">${done}/${H.length} done</span></div>
+  ${H.map(x=>`<button class="hb${x[4]?' on':''}" ${x[5]?'disabled':`data-act="hab" data-h="${x[0]}" aria-pressed="${x[4]}"`}>${emoChip(x[2],x[1])}<span class="tx"><b>${x[2]}</b><small>${x[5]?'Ticks itself · '+x[3]:x[3]}</small></span><span class="ck">✓</span></button>`).join('')}</div>
+ </section>`;
+}
+
+function calMonth(T){
+ const t=today(),first=t.slice(0,8)+'01',start=monday(first),dl=pd(t),dim=new Date(dl.getFullYear(),dl.getMonth()+1,0).getDate(),lead=diff(start,first);
+ const hd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span class="h">${x.slice(0,2)}</span>`).join('');
+ let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
+ for(let d=1;d<=dim;d++){const k=t.slice(0,8)+pad(d),fut=k>t,s=fut?'none':status(k,T);cells+=`<i class="${s==='none'?'':s}${k===t?' today':''}${fut?' fut':''}">${d}</i>`}
+ return`<div class="calg">${hd}${cells}</div><div class="lg"><span style="--c:var(--green)">On target</span><span style="--c:var(--pink)">Over</span><span style="--c:var(--blue)">400+ under</span><span style="--c:var(--chip)">Not logged</span></div>`;
+}
+function viewWeight(){
+ const L=trend(wList()),tr=weekRate(),P=S.profile,T=targets(),last=L[L.length-1],first=L[0];
+ let eta='';
+ if(last&&P.goalKg&&tr){const gap=P.goalKg-last.t;if(Math.abs(gap)<0.3)eta='Goal reached 🎉';else if(Math.sign(gap)===Math.sign(tr)&&Math.abs(tr)>0.02){const w=gap/tr;if(w<=104)eta='About '+Math.ceil(w)+' weeks to go'}}
+ const rows=L.slice().reverse().slice(0,60).map((p,i,a)=>{const nx=a[i+1],dl=nx?p.v-nx.v:null;
+  return`<div class="wr"><span>${esc(nice(p.k))}</span><b>${wf(p.v)} ${U()}</b><em>${dl==null?'':sg(toU(dl),1)}</em><button class="x" data-act="wdel" data-k="${p.k}" aria-label="Delete ${esc(nice(p.k))}">×</button></div>`}).join('');
+ const mon=pd(today()).toLocaleDateString(undefined,{month:'long'});
+ return`<header class="top pad" style="--i:0"><h1>Progress</h1>${themeBtn()}</header>
+ <section class="bento pad">
+ <div class="t pinkt span" style="--i:1"><div class="lab">Trend weight</div><span class="hero-n num">${last?wf(last.t):'–'}<span style="font-size:.4em;letter-spacing:0"> ${U()}</span></span>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap"><span style="font-size:14px;opacity:.75">${last?'Last weigh-in '+wf(last.v)+' '+U()+', '+esc(nice(last.k).toLowerCase()):'No weigh-ins yet'}</span><button class="bpill" data-act="wlog" style="background:#121212;color:#fff">Log weight</button></div></div>
+ <div class="t bluet tile-sm" style="--i:2"><small>Rate per week</small><span class="mid num">${tr==null?'–':sg(toU(tr),2)}</span><small>${tr==null?'Needs a week of weigh-ins':(Math.abs(tr)/curKg()*100).toFixed(2)+'% of body weight'}</small></div>
+ <div class="t yelt tile-sm" style="--i:3"><small>Since start</small><span class="mid num">${last&&first?sg(toU(last.t-first.v),1):'–'}</span><small>${first?U()+' since '+esc(short(first.k)):''}</small></div>
+ <div class="t greent span tile-sm" style="--i:4"><small>🎯 Goal</small><span class="mid num">${P.goalKg?wf(P.goalKg)+' '+U():'Not set'}</span><small>${P.goalKg?(eta||'Needs a week of weigh-ins to estimate'):'Add a goal weight in Profile'}</small></div>
+ <div class="t panel span" style="--i:5"><div class="ph"><h2>Trend</h2><div class="chips">${[[30,'30d'],[90,'90d'],[0,'All']].map(([v,l])=>`<button class="chip${chartRange===v?' on':''}" data-act="range" data-r="${v}">${l}</button>`).join('')}</div></div>
+  <div class="fig"><svg id="wchart" role="img" aria-label="Weight trend chart"></svg></div><p class="note" style="margin:6px 0 0">Dots are daily weigh-ins; the line is your smoothed trend.</p></div>
+ <div class="t panel span" style="--i:6"><div class="ph"><h2>${esc(mon)}</h2><span class="cnt">calories per day</span></div>${calMonth(T)}</div>
+ <div class="t panel span" style="--i:7"><div class="ph"><h2>History</h2></div><div>${rows||'<p class="empty">No weigh-ins yet.</p>'}</div></div>
+ </section>`;
+}
+function mountChart(){
+ const s=$('#wchart');if(!s)return;
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const t=today(),all=trend(wList()),L=chartRange?all.filter(p=>diff(p.k,t)<chartRange):all;
+  if(!L.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Log your weight to start your trend</text>`;return}
+  const m={l:40,r:12,t:16,b:26},x0=chartRange?addD(t,-chartRange+1):L[0].k,dx=Math.max(1,diff(x0,t));
+  let lo=Math.min(...L.map(p=>Math.min(p.v,p.t))),hi=Math.max(...L.map(p=>Math.max(p.v,p.t)));const g=S.profile.goalKg;
+  if(g&&g>lo-4&&g<hi+4){lo=Math.min(lo,g);hi=Math.max(hi,g)}
+  if(hi-lo<1){lo-=.5;hi+=.5}const pv=(hi-lo)*.1;lo-=pv;hi+=pv;
+  const X=k=>m.l+diff(x0,k)/dx*(W-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+  const ul=toU(lo),uh=toU(hi),raw=(uh-ul)/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,5,10].map(x=>x*mag).find(x=>x>=raw)||mag*10;
+  let ax='';for(let v=Math.ceil(ul/st)*st;v<=uh;v+=st){const y=Y(fromU(v));ax+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${+v.toFixed(1)}</text>`}
+  const xl=[x0,t];if(W>=520)xl.splice(1,0,addD(x0,Math.round(dx/2)));
+  ax+=xl.map((k,i)=>`<text x="${X(k)}" y="${H-6}" text-anchor="${i===0?'start':i===xl.length-1?'end':'middle'}">${esc(short(k))}</text>`).join('');
+  let gl='';if(g&&g>=lo&&g<=hi){const y=Y(g);gl=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#3aa61c" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-m.r}" y="${y-6}" text-anchor="end" style="fill:#3aa61c;font-weight:600">Goal ${wf(g)}</text>`}
+  const dots=L.map(p=>`<circle cx="${X(p.k)}" cy="${Y(p.v)}" r="3.6" fill="var(--pink)"/>`).join('');
+  const path=L.map((p,i)=>(i?'L':'M')+X(p.k).toFixed(1)+' '+Y(p.t).toFixed(1)).join(' '),lp=L[L.length-1];
+  s.innerHTML=ax+gl+dots+`<path id="tl" d="${path}" fill="none" stroke="var(--orange)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(lp.k)}" cy="${Y(lp.t)}" r="6" fill="var(--orange)" stroke="var(--panel)" stroke-width="3"/>`;
+  const tl=s.querySelector('#tl');if(tl&&!reduce&&!s.dataset.drawn){s.dataset.drawn=1;const len=tl.getTotalLength();tl.style.strokeDasharray=len;tl.style.strokeDashoffset=len;tl.getBoundingClientRect();tl.style.transition='stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)';tl.style.strokeDashoffset=0}
+ };
+ ro=new ResizeObserver(draw);ro.observe(s);draw();
+}
+
+const PB=(P,T)=>({lose:[['🍽️','Eat to your calorie target',`Aim for ${fmt(T.kcal)} kcal a day. The weekly average is what counts, so one big meal doesn't ruin anything.`],
+  ['💪','Hit protein every day',`${fmt(T.pro)} g over 3–5 meals (about 0.4 g per kg each). In a deficit, high protein is what keeps your muscle, so the weight you lose is fat. Dal and roti alone won't get there: add curd, paneer, eggs, chicken, soya or whey.`],
+  ['🏋️','Lift weights 3–4 times a week','Train each muscle at least twice a week, 10 or more hard sets per muscle weekly, close to failure. This tells your body to keep muscle while dieting.'],
+  ['👟',`Walk ${fmt(T.steps)}–10,000 steps`,'Steps burn more than most people\'s workouts and barely raise hunger. Keep them steady so your burn is predictable.'],
+  ['😴','Sleep 7–9 hours','Dieters sleeping 5.5 hours instead of 8.5 lost about the same weight, but much more of it was muscle and less was fat.'],
+  ['🥦','Fill up on fibre and volume',`${T.fiber} g of fibre a day from sabzi, salad, fruit, dal and oats. Big low-calorie plates keep hunger quiet.`],
+  ['💧','Drink water and count oil',`About ${T.water} L of water a day. Each teaspoon of oil or ghee is 40–45 kcal, so tadka adds up fast. Chai with sugar, juice and alcohol count too.`],
+  ['⚖️','Weigh daily, judge weekly','Same time each morning. Water can swing 1–2 kg day to day; only the trend line matters.'],
+  ['🎯','Adjust after 2–3 weeks','If the trend hasn\'t moved for 2+ weeks, take off 100–150 kcal or add 2,000 steps. After 2 weeks of logging, Mochi works out your real burn (above).']],
+ gain:[['🍽️','Eat a small surplus',`Aim for ${fmt(T.kcal)} kcal a day. A bigger surplus adds fat faster, not muscle.`],
+  ['💪','Hit protein every day',`${fmt(T.pro)} g across 3–5 meals. Benefits level off around 1.6–2.2 g per kg, so more won't build more muscle.`],
+  ['🏋️','Train with progressive overload','Each muscle twice a week, 10–20 hard sets weekly, close to failure. Add reps or weight over time. No surplus builds muscle without this.'],
+  ['😴','Sleep 7–9 hours','Recovery is when the muscle actually gets built.'],
+  ['👟',`Keep ${fmt(T.steps)}+ steps`,'Good for health and keeps fat gain in check.'],
+  ['⚖️','Weigh daily, check the rate',`Gaining faster than ${(P.pace*2).toFixed(1)}% of body weight a week? Most of the extra is fat. Cut 100–150 kcal.`],
+  ['🎯','Adjust from real data','After 2 weeks of logging, Mochi measures your real burn (above). Use it to fine-tune.']],
+ maintain:[['🍽️','Eat around maintenance',`About ${fmt(T.kcal)} kcal a day; keep the trend line flat within ±1 kg.`],
+  ['💪','Keep protein steady',`${fmt(T.pro)} g a day keeps muscle and appetite in check.`],
+  ['🏋️','Lift 2–4 times a week','The best way to look leaner at the same weight (recomposition).'],
+  ['👟',`Walk ${fmt(T.steps)}+ steps`,'Daily movement is the easiest lever for staying lean.'],['😴','Sleep 7–9 hours','Short sleep raises hunger and cravings.'],
+  ['⚖️','Weigh a few times a week','If the trend drifts more than 1 kg, nudge calories by 100–150.']]})[P.goal];
+function viewPlan(){
+ const P=S.profile,T=targets(),M=measured(),act=ACT[P.act];
+ const goalTxt=P.goal==='lose'?`Lose about ${toU(T.rateKg).toFixed(2)} ${U()} a week`:P.goal==='gain'?`Gain about ${toU(T.rateKg).toFixed(2)} ${U()} a week`:'Hold your weight steady';
+ const dp=-T.delta/T.tdee;
+ return`<header class="top pad" style="--i:0"><h1>Your plan</h1>${themeBtn()}</header>
+ <section class="bento pad">
+ <div class="t cal span" style="--i:1"><div class="lab">Eat this many calories a day</div><span class="big num">${cnt('pk',T.kcal)}</span><div class="of">${esc(goalTxt)}${P.goal!=='maintain'?` (${P.pace}% of body weight)`:''}</div>
+  ${T.floored?`<div class="warn" style="background:rgba(255,255,255,.55);color:#121212">Your maths came out below ${fmt(T.floor)} kcal, so Mochi held it at ${fmt(T.floor)}. Going lower without a doctor risks muscle loss and missing nutrients. Pick a slower pace or add steps.</div>`:dp>.25?`<div class="warn" style="background:rgba(255,255,255,.55);color:#121212">That's ${Math.round(dp*100)}% below your daily burn. It's aggressive: run it for weeks, not months.</div>`:''}</div>
+ <div class="tri span" style="--i:2"><div class="t bluet"><small>Protein</small><b>${fmt(T.pro)} g</b></div><div class="t pinkt"><small>Carbs</small><b>${fmt(T.carb)} g</b></div><div class="t greent"><small>Fat</small><b>${fmt(T.fat)} g</b></div></div>
+ <div class="tri span" style="--i:3"><div class="t panel"><small>🥦 Fibre</small><b>${T.fiber} g</b></div><div class="t panel"><small>💧 Water</small><b>${T.water} L</b></div><div class="t panel"><small>👟 Steps</small><b>${fmt(T.steps/1000)}k+</b></div></div>
+ <div class="t panel span" style="--i:4"><h2 style="margin-bottom:10px">How the numbers are worked out</h2><table class="calc"><tbody>
+ <tr><td>Resting burn (BMR)<small>${T.km?`Katch–McArdle: 370 + 21.6 × ${T.lbm.toFixed(1)} kg lean mass`:`Mifflin–St Jeor: 10 × ${T.kg.toFixed(1)} kg + 6.25 × ${Math.round(P.cm)} cm − 5 × ${P.age} ${P.sex==='m'?'+ 5':'− 161'}`}</small></td><td>${fmt(T.bmr)}</td></tr>
+ <tr><td>Daily burn (TDEE)<small>${T.ovr?`Measured from your own log (formula said ${fmt(T.tdeeF)})`:`BMR × ${act[0]} for “${esc(act[1].toLowerCase())}”`}</small></td><td>${fmt(T.tdee)}</td></tr>
+ <tr><td>${P.goal==='gain'?'Surplus':P.goal==='lose'?'Deficit':'Adjustment'}<small>${P.goal==='maintain'?'None: eating at maintenance':`${T.rateKg.toFixed(2)} kg a week × 7,700 kcal per kg ÷ 7 days`}</small></td><td>${T.delta>0?'+':T.delta<0?'−':''}${fmt(Math.abs(T.delta))}</td></tr>
+ <tr><td>Calorie target<small>Rounded to the nearest 10${T.floored?', raised to the safe minimum':''}</small></td><td>${fmt(T.kcal)}</td></tr>
+ <tr><td>Protein<small>${T.gpk} g × ${T.refW.toFixed(1)} kg (${esc(T.refWhy)})</small></td><td>${fmt(T.pro)} g</td></tr>
+ <tr><td>Fat<small>25% of calories, at least 0.6 g per kg</small></td><td>${fmt(T.fat)} g</td></tr>
+ <tr><td>Carbs<small>The calories left over ÷ 4</small></td><td>${fmt(T.carb)} g</td></tr>
+ <tr><td>Fibre<small>14 g per 1,000 kcal</small></td><td>${T.fiber} g</td></tr></tbody></table>
+ <p class="note" style="margin-bottom:0">Formulas are estimates; your real burn can differ by 10% or more. That's why Mochi also measures it from your log.</p></div>
+ <div class="t teal span" style="--i:5"><h2 style="margin-bottom:8px">Your measured burn</h2>${M.ready?`<p style="margin:0 0 6px">Over the last 4 weeks you ate <b>${fmt(M.avg)} kcal</b> a day and your weight moved <b>${sg(toU(M.s*7),2)} ${U()} a week</b>. So you really burn about:</p><span class="hero-n num">${fmt(M.v)}</span><p class="note" style="color:#3c4a49">Formula estimate: ${fmt(T.tdeeF)} kcal. The measured number is more accurate, as long as you log everything.</p>
+ <div class="chips" style="margin-top:10px">${T.ovr===M.v?'<span style="font-weight:600">✓ In use for your targets</span>':`<button class="bpill" style="background:#121212;color:#fff" data-act="usem" data-v="${M.v}">Use ${fmt(M.v)} for my targets</button>`}${S.tdeeOverride?'<button class="bpill" style="background:rgba(0,0,0,.08);color:#121212" data-act="clrm">Back to the formula</button>':''}</div>`
+ :`<p style="margin:0">After about 2 weeks of logging, Mochi compares what you ate with how your weight moved and works out your real daily burn. That beats any formula.</p><div class="mini" style="color:#3c4a49"><span>Food days <b style="color:#121212">${M.logged}/10</b></span><span>Weigh-ins <b style="color:#121212">${M.wn}/6</b></span><span>Days covered <b style="color:#121212">${M.span}/14</b></span></div>${S.tdeeOverride?'<button class="bpill" style="margin-top:10px;background:#121212;color:#fff" data-act="clrm">Back to the formula</button>':''}`}</div>
+ <div class="t panel span" style="--i:6"><h2 style="margin-bottom:12px">What to do, every day</h2><ul class="pb">${PB(P,T).map(([e,b,s])=>`<li>${emoChip(b,e)}<div><b>${b}</b><span>${s}</span></div></li>`).join('')}</ul></div>
+ <div class="t panel span" style="--i:7"><h2 style="margin-bottom:10px">Where this comes from</h2><ol class="src">
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Mifflin+St+Jeor+1990+new+predictive+equation+resting+energy+expenditure">Mifflin et al., 1990</a>: the BMR equation. <a href="https://pubmed.ncbi.nlm.nih.gov/?term=Frankenfield+2005+comparison+predictive+equations+resting+metabolic+rate">Frankenfield et al., 2005</a> found it the most accurate of the common equations.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Morton+2018+protein+supplementation+meta-analysis+resistance+training">Morton et al., 2018</a>: protein's benefit levels off near 1.6 g/kg, up to about 2.2 g/kg.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Helms+2014+evidence-based+recommendations+natural+bodybuilding+contest+preparation+nutrition">Helms et al., 2014</a>: lose 0.5–1% of body weight a week, with high protein, to keep muscle.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Iraki+2019+nutrition+recommendations+bodybuilders+off-season">Iraki et al., 2019</a>: gain about 0.25–0.5% of body weight a week when building muscle.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Jager+2017+International+Society+Sports+Nutrition+position+stand+protein+exercise">ISSN position stand, 2017</a>: protein amounts and meal spacing.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Schoenfeld+2017+dose-response+weekly+resistance+training+volume+muscle+mass">Schoenfeld et al., 2017</a>: more weekly sets, more muscle growth.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Nedeltcheva+2010+insufficient+sleep+undermines+dietary+efforts">Nedeltcheva et al., 2010</a>: short sleep shifts weight loss from fat to muscle.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Paluch+2022+daily+steps+all-cause+mortality+meta-analysis">Paluch et al., 2022</a>: the health benefits of daily steps.</li>
+ <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Hall+2008+required+energy+deficit+per+unit+weight+loss">Hall, 2008</a>: 7,700 kcal per kg is a good average, not exact; the first weeks drop faster from water.</li>
+ <li><a href="https://www.dietaryguidelines.gov/">Dietary Guidelines for Americans</a>: fat at 20–35% of calories, fibre at 14 g per 1,000 kcal.</li>
+ <li>Food values: <a href="https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-">Indian Nutrient Databank (INDB, 2024)</a>, built on ICMR-NIN's Indian Food Composition Tables, for ${DB.rows.length} Indian dishes; <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a> for basics, fruit, nuts and fried snacks.</li></ol>
+ <p class="note" style="margin-bottom:0">Estimates, not medical advice. If you're under 18, pregnant or breastfeeding, have a medical condition, or have a history of disordered eating, talk to a doctor before dieting.</p></div>
+ </section>`;
+}
+
+const DEF={sex:'m',age:25,cm:170,kg:70,unit:'kg',act:1,goal:'lose',pace:0.5,goalKg:null,bf:null};
+const prevHTML=()=>{const T=validDraft()?targets(Object.assign({},draft),draft.kg):null;return T?`<div><small>Your daily target</small><b>${fmt(T.kcal)} kcal</b></div><div style="text-align:right"><small>Protein</small><b>${fmt(T.pro)} g</b></div>`:'<div><small>Check age (15–100), height and weight</small></div>'};
+function profileForm(first){
+ const P=draft,u=P.unit,lb=u==='lb',ftv=P.cm?Math.floor(P.cm/30.48):'',inv=P.cm?Math.round(P.cm/2.54-ftv*12):'',wv=v=>v==null?'':(lb?v/LB:v).toFixed(1);
+ const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${String(P[k])===String(v)?'on':''}" data-act="seg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+ return`<form id="pf" data-form="pf" novalidate>
+ <div class="row2"><div><span class="lb" style="margin-top:0">Sex</span>${seg('sex',[['m','Male'],['f','Female']])}</div><div><span class="lb" style="margin-top:0">Units</span>${seg('unit',[['kg','kg, cm'],['lb','lb, ft']])}</div></div>
+ <div class="row2"><div><label for="f-age">Age</label><input type="text" inputmode="numeric" id="f-age" value="${P.age??''}"></div>
+ ${lb?`<div><span class="lb">Height (ft, in)</span><div class="row2"><input type="text" inputmode="numeric" id="f-ft" value="${ftv}" aria-label="Feet"><input type="text" inputmode="numeric" id="f-in" value="${inv}" aria-label="Inches"></div></div>`
+ :`<div><label for="f-cm">Height (cm)</label><input type="text" inputmode="decimal" id="f-cm" value="${P.cm?Math.round(P.cm):''}"></div>`}</div>
+ <div class="row2"><div><label for="f-kg">Weight now (${u})</label><input type="text" inputmode="decimal" id="f-kg" value="${wv(P.kg)}"></div><div><label for="f-goal">Goal weight (${u})</label><input type="text" inputmode="decimal" id="f-goal" value="${wv(P.goalKg)}" placeholder="Optional"></div></div>
+ <span class="lb">What do you want?</span>${seg('goal',[['lose','🔥 Lose fat'],['maintain','⚖️ Maintain'],['gain','💪 Build']])}
+ ${P.goal!=='maintain'?`<span class="lb">How fast?</span><div class="opt">${PACES[P.goal].map(([v,l,d])=>`<button type="button" class="op${P.pace===v?' on':''}" data-act="seg" data-k="pace" data-v="${v}"><b>${l}: ${v}% a week</b><small>${P.kg?`About ${(P.kg*v/100/(lb?LB:1)).toFixed(2)} ${u} a week. `:''}${d}</small></button>`).join('')}</div>`:''}
+ <span class="lb">How active is a normal week?</span><div class="opt">${ACT.map(([f,l,d],i)=>`<button type="button" class="op${P.act===i?' on':''}" data-act="seg" data-k="act" data-v="${i}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+ <label for="f-bf">Body fat % (optional)</label><input type="text" inputmode="decimal" id="f-bf" value="${P.bf??''}" placeholder="Only if measured (DEXA, calipers, smart scale)">
+ <p class="note">With body fat %, Mochi switches to the Katch–McArdle formula and bases protein on lean mass. Leave it blank if you'd be guessing.</p>
+ <div class="prev" id="prev">${prevHTML()}</div>
+ <button class="btn wide" type="submit" style="margin-top:12px">${first?'Start tracking':'Save changes'}</button></form>`;
+}
+function readDraft(){
+ const g=id=>{const e=$('#'+id);return e?num(e.value):undefined};const lb=draft.unit==='lb';
+ const a=g('f-age');if(a!==undefined)draft.age=a;
+ if(lb){const f=g('f-ft'),i=g('f-in');if(f!==undefined)draft.cm=f==null?null:(f*12+(i||0))*2.54}else{const c=g('f-cm');if(c!==undefined)draft.cm=c}
+ const k=g('f-kg');if(k!==undefined)draft.kg=k==null?null:(lb?k*LB:k);
+ const gl=g('f-goal');if(gl!==undefined)draft.goalKg=gl==null?null:(lb?gl*LB:gl);
+ const b=g('f-bf');if(b!==undefined)draft.bf=b;
+}
+const validDraft=()=>draft&&draft.age>=15&&draft.age<=100&&draft.cm>=120&&draft.cm<=230&&draft.kg>=30&&draft.kg<=300&&(draft.bf==null||(draft.bf>=3&&draft.bf<=60));
+function viewWelcome(){
+ if(!draft)draft=Object.assign({},DEF);
+ return`<div class="welcome pad"><div style="display:flex;justify-content:flex-end">${themeBtn()}</div><div class="blob">${mochi('cheer')}</div><h1 style="margin-top:12px">Hi, I'm Mochi 👋</h1><p>Tell me about you and I'll work out exactly how much to eat, using the formulas sports dietitians use.</p></div><div class="pad" style="padding-bottom:30px"><div class="t panel">${profileForm(true)}</div><p class="note" style="margin-top:12px;text-align:center">Your log is private to you. Estimates, not medical advice.</p></div>`;
+}
+function viewMe(){
+ if(!draft)draft=Object.assign({},S.profile,{kg:curKg()});
+ const sy={cloud:['cloud','Synced to your Claude account. Open this page on your iPhone and your laptop and it stays in step.'],slow:['','Sync is slow right now. Changes are saved on this device and will sync when it reconnects.'],error:['','Some changes could not sync. They are saved on this device.'],full:['','Your sync storage is full. Copy a backup, then erase old data.'],local:['',window.claude?'Saved in this browser only. Open it on claude.ai while signed in to sync between devices.':'Saved on this device only. Add Mochi to your Home Screen so iOS keeps your log, and use Copy backup to move it to another device.']}[syncState]||['',''];
+ const tp=themePref();
+ return`<header class="top pad" style="--i:0"><h1>Profile</h1>${themeBtn()}</header>
+ <section class="bento pad">
+ <div class="t panel span" style="--i:1"><h2 style="margin-bottom:10px">Appearance</h2><div class="seg">${[['auto','Auto'],['light','☀️ Light'],['dark','🌙 Dark']].map(([v,l])=>`<button type="button" class="${tp===v?'on':''}" data-act="settheme" data-v="${v}">${l}</button>`).join('')}</div></div>
+ <div class="t panel span" style="--i:2"><h2 style="margin-bottom:4px">About you</h2><p class="note" style="margin:0 0 4px">Change anything and your targets update straight away.</p>${profileForm(false)}</div>
+ <div class="t panel span" style="--i:3"><h2 style="margin-bottom:8px">Sync</h2><div class="sync ${sy[0]}"><i></i><span>${sy[1]}</span></div></div>
+ <div class="t yelt span" style="--i:4"><h2 style="margin-bottom:6px">📲 Put it on your home screen</h2><p style="margin:0">On your iPhone, open this page in Safari, tap Share, then <b>Add to Home Screen</b>. It opens like an app.</p></div>
+ <div class="t panel span" style="--i:5"><h2 style="margin-bottom:6px">Backup</h2><p class="note" style="margin-top:0">Copy everything as text to keep somewhere safe, or paste a backup to restore it.</p>
+ <div class="chips"><button class="btn ghost" data-act="copy">Copy backup</button><button class="btn ghost" data-act="restore">Restore</button><button class="btn danger" data-act="reset">Erase all</button></div><div id="bk"></div></div>
+ </section>`;
+}
+
+/* ---------- sheet: add food / edit / weight ---------- */
+let ctx=null,aiFile=null;
+const defMeal=()=>{const h=new Date().getHours();return h<11?0:h<16?1:h<21?2:3};
+function recents(){const seen=new Set(),out=[];for(let i=0;i<21&&out.length<8;i++){const d=S.days[addD(today(),-i)];if(!d)continue;for(const e of d.e.slice().reverse()){const id=e.n.toLowerCase();if(!seen.has(id)&&out.length<8){seen.add(id);out.push({n:e.n,s:e.s,g:e.g||null,k:e.k,p:e.p,c:e.c,f:e.f,src:e.src||'Mine'})}}}return out}
+function openSheet(){$('#sheet').classList.add('on');document.body.style.overflow='hidden'}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';ctx=null;aiFile=null;render()}
+function openAdd(m){ctx={mode:'add',m:m==null?defMeal():m,tab:'search',q:'',sel:null,qty:1,unit:'srv',ai:null,list:[]};drawSheet();openSheet();if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const i=$('#q');i&&i.focus()},80)}
+const foodRow=(x,i)=>`<button class="ri" data-act="pick" data-i="${i}">${emoChip(x.n)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(servingTxt(x))} · P ${r1(x.p)} C ${r1(x.c)} F ${r1(x.f)}</small></span><span class="kc">${fmt(x.k)}</span></button>`;
+const miniHTML=(x,q)=>`<span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${r1(x.p*q)}</b> g</span><span>C <b>${r1(x.c*q)}</b> g</span><span>F <b>${r1(x.f*q)}</b> g</span>`;
+const stepper=()=>{const gm=ctx.unit==='g'&&ctx.sel&&ctx.sel.g;const tg=ctx.mode==='add'&&ctx.sel&&ctx.sel.g;return`<div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap">${tg?'':'<span class="lb">Servings</span>'}${tg?`<div class="seg" style="width:200px;margin:14px 0 8px"><button type="button" class="${gm?'':'on'}" data-act="unit" data-u="srv">Servings</button><button type="button" class="${gm?'on':''}" data-act="unit" data-u="g">Grams</button></div>`:''}</div>
+ <div class="step"><button type="button" data-act="qty" data-d="-1" aria-label="Less">−</button><input type="text" inputmode="decimal" id="qty" value="${gm?Math.round(ctx.qty*ctx.sel.g):+ctx.qty.toFixed(2)}" aria-label="${gm?'Grams':'Servings'}"><button type="button" data-act="qty" data-d="1" aria-label="More">+</button></div>`};
+function selPanel(){const x=ctx.sel;return`<div class="selp"><div style="display:flex;gap:12px;align-items:center">${emoChip(x.n)}<div><b>${esc(x.n)}</b><div class="note">${esc(servingTxt(x))} per serving · ${esc(SRC[x.src]||'')}</div></div></div>${stepper()}<div class="mini">${miniHTML(x,ctx.qty)}</div>
+ <button class="btn or wide" style="margin-top:12px" data-act="addSel">Add to ${MEALS[ctx.m]}</button></div>`}
+function searchHTML(){
+ const q=ctx.q.trim(),R=recents(),M=S.myFoods.map(x=>Object.assign({src:'Mine'},x));
+ ctx.list=[];const add=x=>{ctx.list.push(x);return foodRow(x,ctx.list.length-1)};
+ let h=ctx.sel?selPanel():'';
+ if(!q){
+  h+=`<div class="res">${R.length?`<div class="sec">Recent</div>${R.map(add).join('')}`:''}${M.length?`<div class="sec">My foods</div>${M.slice(0,12).map(add).join('')}`:''}<div class="sec">Popular</div>${POP.map(i=>FOODS[i]).filter(Boolean).map(add).join('')}<p class="note">Search ${fmt(FOODS.length)} foods, including ${fmt(DB.rows.length)} Indian dishes.</p></div>`;
+ }else{
+  const m=search(q,M),f=search(q,FOODS);
+  h+=`<div class="res">${m.length?`<div class="sec">My foods</div>${m.map(add).join('')}`:''}${f.length?`<div class="sec">${f.length>=60?'Top matches':'Matches'}</div>${f.map(add).join('')}`:''}${!m.length&&!f.length?`<p class="empty">No match for “${esc(q)}”. ${sampleFn?'Try “Describe it”, or enter':'Enter'} the numbers from the label.</p>`:''}</div>`;
+ }
+ return h;
+}
+function drawSheet(){
+ const b=$('#sb');if(!ctx){b.innerHTML='';return}
+ const mealChips=`<div class="chips scroll">${MEALS.map((n,i)=>`<button type="button" class="chip${ctx.m===i?' on':''}" data-act="meal" data-m="${i}">${MEMO[i]} ${n}</button>`).join('')}</div>`;
+ if(ctx.mode==='weight'){
+  const v=S.w[ctx.date];
+  b.innerHTML=`<div class="sh"><h2>⚖️ Log weight</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div>
+  <form data-form="wadd"><div class="row2"><div><label for="wa-d" style="margin-top:0">Date</label><input type="date" id="wa-d" value="${ctx.date}" max="${today()}"></div><div><label for="wa-v" style="margin-top:0">Weight (${U()})</label><input type="text" inputmode="decimal" id="wa-v" value="${v!=null?wf(v):''}" placeholder="${wf(curKg())}"></div></div>
+  <p class="note">Best time: morning, after the bathroom, before food or water.</p><button class="btn or wide" type="submit">Save weight</button></form>`;return}
+ if(ctx.mode==='edit'){
+  const d=S.days[viewDate],e=d&&d.e.find(x=>x.id===ctx.id);if(!e){closeSheet();return}
+  b.innerHTML=`<div class="sh"><div style="display:flex;gap:12px;align-items:center">${emoChip(e.n)}<h2>${esc(e.n)}</h2></div><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><p class="note" style="margin-top:0">${esc(e.s||'1 serving')} per serving</p>
+  <span class="lb">Meal</span>${mealChips}${stepper()}<div class="mini">${miniHTML(e,ctx.qty)}</div>
+  <div class="row2" style="margin-top:16px"><button type="button" class="btn danger" data-act="del">Delete</button><button type="button" class="btn" data-act="saveEdit">Save</button></div>`;return}
+ const tabs=[['search','🔎 Search'],...(sampleFn?[['ai','✨ Describe']]:[]),['manual','✏️ Numbers']];
+ let body='';
+ if(ctx.tab==='search')body=`<input type="text" id="q" placeholder="Search: roti, dal, paneer, idli…" value="${esc(ctx.q)}" autocomplete="off" aria-label="Search foods"><div id="sr">${searchHTML()}</div>`;
+ else if(ctx.tab==='ai'){
+  const A=ctx.ai;
+  body=`<div class="aiw"><label for="ai-t" style="margin:0">What did you eat? Include amounts if you know them.</label><textarea id="ai-t" rows="3" placeholder="e.g. 2 rotis with ghee, a katori of dal and a cup of curd">${esc(ctx.aiText||'')}</textarea>
+  ${canImg?`<div class="photo"><label class="btn ghost" for="ai-p" style="display:inline-grid;place-items:center">📷 ${aiFile?'Change photo':'Add a photo'}</label><input type="file" id="ai-p" accept="image/*" class="vh">${aiFile?`<span class="note">Photo attached</span>`:''}</div>`:''}
+  <button type="button" class="btn or" data-act="aiGo" ${A&&A.busy?'disabled':''}>Estimate with Claude</button>
+  ${A&&A.busy?`<div class="thinking">${mochi('happy')}<span>Mochi is working it out…</span></div>`:''}
+  ${A&&A.err?`<div class="warn">${esc(A.err)}</div>`:''}
+  ${A&&A.items?`<div class="res">${A.items.map((x,i)=>`<div class="ri">${emoChip(x.n)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.s)} · P ${r1(x.p)} C ${r1(x.c)} F ${r1(x.f)}</small></span><span class="kc">${fmt(x.k)}</span><button type="button" class="x" data-act="aiDrop" data-i="${i}" aria-label="Remove ${esc(x.n)}">×</button></div>`).join('')}</div>
+  ${A.note?`<p class="note">${esc(A.note)}</p>`:''}${A.items.length?`<button type="button" class="btn wide" data-act="aiAdd">Add ${A.items.length} item${A.items.length>1?'s':''}, ${fmt(A.items.reduce((s,x)=>s+x.k,0))} kcal</button><p class="note">AI estimate: check the portions. Oil and ghee are the usual misses.</p>`:''}`:''}</div>`;
+ }else body=`<form data-form="man"><label for="m-n" style="margin-top:0">Food name</label><input type="text" id="m-n" placeholder="e.g. Office canteen thali">
+  <div class="row2"><div><label for="m-s">Serving</label><input type="text" id="m-s" placeholder="e.g. 1 plate"></div><div><label for="m-k">Calories</label><input type="text" inputmode="decimal" id="m-k" placeholder="Auto from macros"></div></div>
+  <div class="row3"><div><label for="m-p">Protein g</label><input type="text" inputmode="decimal" id="m-p"></div><div><label for="m-c">Carbs g</label><input type="text" inputmode="decimal" id="m-c"></div><div><label for="m-f">Fat g</label><input type="text" inputmode="decimal" id="m-f"></div></div>
+  <label class="hb" style="font-weight:500" for="m-save"><input type="checkbox" id="m-save" checked style="width:22px;height:22px;accent-color:var(--orange)"> Save to My foods for next time</label>
+  <button class="btn or wide" type="submit">Add</button></form>`;
+ b.innerHTML=`<div class="sh"><h2>Add to ${MEALS[ctx.m]}${viewDate!==today()?`<small class="note" style="display:block;font-weight:400;margin-top:4px">${esc(nice(viewDate))}</small>`:''}</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div>
+ <div style="margin-bottom:10px">${mealChips}</div>
+ <div class="seg" style="margin-bottom:12px">${tabs.map(([v,l])=>`<button type="button" class="${ctx.tab===v?'on':''}" data-act="tab" data-t="${v}">${l}</button>`).join('')}</div>${body}`;
+}
+const redraw=()=>{const sr=$('#sr');if(ctx&&ctx.mode==='add'&&ctx.tab==='search'&&sr)sr.innerHTML=searchHTML();else drawSheet()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function addEntries(list){const d=getDay(viewDate);for(const x of list)d.e.push({id:uid(),n:x.n,s:x.g?servingTxt(x):(x.s||''),k:+x.k||0,p:+x.p||0,c:+x.c||0,f:+x.f||0,q:x.q||1,m:ctx.m,src:x.src||'Mine',t:Date.now()});touch(monthOf(viewDate))}
+async function shrink(f){try{const bm=await createImageBitmap(f),sc=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch(e){return f}}
+async function aiGo(){
+ const tx=($('#ai-t')||{}).value||'';ctx.aiText=tx;
+ if(!tx.trim()&&!aiFile){ctx.ai={err:'Describe your food or add a photo first.'};drawSheet();return}
+ ctx.ai={busy:true};drawSheet();const my=ctx;
+ const prompt=`You estimate nutrition for a food-logging app used in India. Food eaten: """${tx.trim()||'(see photo)'}"""${aiFile?' A photo of the meal is attached.':''}
+Rules: split into separate foods; use the portions stated, otherwise typical Indian home portions (1 katori ≈ 150 ml, 1 roti ≈ 35–40 g); base values on the Indian Food Composition Tables (ICMR-NIN), the Indian Nutrient Databank or USDA FoodData Central; include cooking oil, ghee or butter where the dish normally uses it; kcal as whole numbers, grams to one decimal.
+Reply with JSON only, no prose: {"items":[{"name":"string","portion":"string","kcal":0,"protein":0,"carbs":0,"fat":0}],"note":"one short sentence on assumptions"}`;
+ try{
+  const opts={modelTier:'default'};if(aiFile&&canImg)opts.images=[await shrink(aiFile)];
+  let v;if(typeof sampleFn.json==='function')v=await sampleFn.json(prompt,opts);else{const r=await sampleFn(prompt,opts);const t=(r&&r.text)||'';v=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}
+  const items=((v&&v.items)||[]).map(x=>({n:String(x.name||'Food').slice(0,60),s:String(x.portion||'').slice(0,40),k:Math.max(0,Math.round(+x.kcal||0)),p:Math.max(0,+x.protein||0),c:Math.max(0,+x.carbs||0),f:Math.max(0,+x.fat||0),src:'AI'})).filter(x=>x.k>0);
+  my.ai=items.length?{items,note:String((v&&v.note)||'').slice(0,220)}:{err:'Mochi couldn\'t find a food in that. Try naming the dish and the amount.'};
+ }catch(e){const c=e&&e.code;my.ai={err:c==='not_granted'?'Claude estimates are turned off for this page.':c==='rate_limited'?'Too many estimates in a row. Try again in a minute.':'Couldn\'t estimate that. Try describing it differently, or use Search.'};if(c==='not_granted'){sampleFn=null;my.tab='search'}}
+ if(ctx===my)drawSheet();
+}
+
+/* ---------- toast ---------- */
+let tt=null,undoFn=null;
+function toast(msg,undo){$('#tm').textContent=msg;undoFn=undo||null;$('#tu').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?5000:2200)}
+$('#tu').addEventListener('click',()=>{if(undoFn){undoFn();undoFn=null}$('#toast').classList.remove('on')});
+
+/* ---------- events ---------- */
+let resetArm=0;
+const curQty=()=>{const q=num(($('#qty')||{}).value);if(q==null||!(q>0))return ctx.qty;return ctx.unit==='g'&&ctx.sel&&ctx.sel.g?q/ctx.sel.g:q};
+document.querySelector('.tabs').addEventListener('click',e=>{if(e.target.closest('a[data-v="today"]')){viewDate=today();if(cur()==='today')render()}});
+document.addEventListener('click',async ev=>{
+ const a=ev.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ if(act==='add'){if(!S.profile)return;if(cur()!=='today'){viewDate=today();location.hash='today'}openAdd(a.dataset.m==null?null:+a.dataset.m)}
+ else if(act==='close')closeSheet();
+ else if(act==='theme'){a.classList.add('spin');setTimeout(()=>{setTheme(isDark()?'light':'dark');render()},220)}
+ else if(act==='settheme'){setTheme(a.dataset.v);render()}
+ else if(act==='pick-day'){viewDate=a.dataset.k;render()}
+ else if(act==='wkm'){let k=addD(viewDate,+a.dataset.d);if(k>today())k=today();viewDate=k;render()}
+ else if(act==='wlog'){ctx={mode:'weight',date:cur()==='today'?viewDate:today()};drawSheet();openSheet();setTimeout(()=>{const i=$('#wa-v');if(i&&!matchMedia('(pointer:coarse)').matches)i.focus()},80)}
+ else if(act==='hab'){const d=getDay(viewDate),h=a.dataset.h;d.h=d.h||{};d.h[h]=!d.h[h];if(d.h[h])popHab=h;touch(monthOf(viewDate));render()}
+ else if(act==='meal'){ctx.m=+a.dataset.m;if(ctx.tab==='ai')ctx.aiText=($('#ai-t')||{}).value||ctx.aiText;if(ctx.mode==='edit'||ctx.tab!=='search')drawSheet();else{const q=$('#q');drawSheet();const n=$('#q');if(n&&q)n.value=ctx.q}}
+ else if(act==='tab'){if(ctx.tab==='ai')ctx.aiText=($('#ai-t')||{}).value||ctx.aiText;ctx.tab=a.dataset.t;drawSheet()}
+ else if(act==='pick'){ctx.sel=ctx.list[+a.dataset.i];ctx.qty=1;ctx.unit='srv';redraw();const p=$('#sb .selp');p&&p.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
+ else if(act==='unit'){ctx.qty=curQty();ctx.unit=a.dataset.u;redraw()}
+ else if(act==='qty'){const q=curQty(),gm=ctx.unit==='g'&&ctx.sel&&ctx.sel.g;if(gm){const g=Math.max(5,Math.round(q*ctx.sel.g/5)*5+ +a.dataset.d*10);ctx.qty=g/ctx.sel.g}else ctx.qty=Math.max(0.25,Math.round((q+ +a.dataset.d*.25)*4)/4);redraw()}
+ else if(act==='addSel'){ctx.qty=curQty();addEntries([Object.assign({},ctx.sel,{q:ctx.qty})]);const n=ctx.sel.n;closeSheet();toast(`Added ${n} ${emo(n)}`)}
+ else if(act==='aiGo')aiGo();
+ else if(act==='aiDrop'){ctx.aiText=($('#ai-t')||{}).value||ctx.aiText;ctx.ai.items.splice(+a.dataset.i,1);drawSheet()}
+ else if(act==='aiAdd'){const it=ctx.ai.items;addEntries(it);closeSheet();toast(`Added ${it.length} item${it.length>1?'s':''} ✨`)}
+ else if(act==='edit'){const e=(S.days[viewDate]||{e:[]}).e.find(x=>x.id===a.dataset.id);if(!e)return;ctx={mode:'edit',id:e.id,m:e.m,qty:e.q,unit:'srv'};drawSheet();openSheet()}
+ else if(act==='saveEdit'){const q=curQty();const e=S.days[viewDate].e.find(x=>x.id===ctx.id);if(e){e.q=q>0?q:ctx.qty;e.m=ctx.m;touch(monthOf(viewDate))}closeSheet()}
+ else if(act==='del'){const k=viewDate,d=S.days[k],i=d.e.findIndex(x=>x.id===ctx.id);if(i<0)return;const [e]=d.e.splice(i,1);touch(monthOf(k));closeSheet();toast(`Deleted ${e.n}`,()=>{getDay(k).e.splice(i,0,e);touch(monthOf(k));render()})}
+ else if(act==='wdel'){const k=a.dataset.k,v=S.w[k];delete S.w[k];touch('weights');render();toast('Weight deleted',()=>{S.w[k]=v;touch('weights');render()})}
+ else if(act==='range'){chartRange=+a.dataset.r;render()}
+ else if(act==='seg'){readDraft();const k=a.dataset.k;let v=a.dataset.v;if(k==='act'||k==='pace')v=+v;draft[k]=v;if(k==='goal')draft.pace=v==='lose'?0.5:v==='gain'?0.25:0;const y=scrollY;render();scrollTo(0,y)}
+ else if(act==='usem'){S.tdeeOverride={v:+a.dataset.v,at:today()};touch('profile');render();toast('Targets now use your measured burn')}
+ else if(act==='clrm'){S.tdeeOverride=null;touch('profile');render()}
+ else if(act==='copy'){const j=JSON.stringify({app:'mochi-fuel',v:1,profile:S.profile,myFoods:S.myFoods,tdeeOverride:S.tdeeOverride,prefs:S.prefs,w:S.w,days:S.days});
+  try{await navigator.clipboard.writeText(j);toast('Backup copied. Paste it into Notes to keep it safe.')}catch(e){$('#bk').innerHTML=`<label for="bk-t">Select all and copy</label><textarea id="bk-t" rows="5" readonly>${esc(j)}</textarea>`;$('#bk-t').select()}}
+ else if(act==='restore'){$('#bk').innerHTML=`<label for="bk-t">Paste your backup</label><textarea id="bk-t" rows="5"></textarea><button type="button" class="btn" style="margin-top:8px" data-act="doRestore">Restore</button>`}
+ else if(act==='doRestore'){try{const j=JSON.parse($('#bk-t').value);if(!j||j.app!=='mochi-fuel'||!j.profile)throw 0;S.profile=j.profile;S.myFoods=j.myFoods||[];S.tdeeOverride=j.tdeeOverride||null;S.prefs=j.prefs||S.prefs;S.w=j.w||{};S.days=j.days||{};
+  touch('profile');touch('weights');for(const m of new Set(Object.keys(S.days).map(monthOf)))touch(m);draft=null;applyTheme();render(true);toast('Backup restored')}catch(e){toast('That doesn\'t look like a Mochi Fuel backup')}}
+ else if(act==='reset'){if(Date.now()-resetArm>4000){resetArm=Date.now();a.textContent='Tap again to erase';setTimeout(()=>{if(a.isConnected)a.textContent='Erase all'},4000);return}
+  const ms=new Set(Object.keys(S.days).map(monthOf));S.profile=null;S.myFoods=[];S.tdeeOverride=null;S.w={};S.days={};touch('profile');touch('weights');for(const m of ms)touch(m);draft=null;location.hash='today';render(true)}
+});
+document.addEventListener('input',ev=>{
+ const t=ev.target;
+ if(t.id==='q'&&ctx){ctx.q=t.value;ctx.sel=null;redraw()}
+ else if(t.closest&&t.closest('#pf')){readDraft();if(t.id==='f-kg')draft.kgTouched=true;const p=$('#prev');if(p)p.innerHTML=prevHTML()}
+ else if(t.id==='qty'&&ctx){const q=curQty();if(q>0){ctx.qty=q;const m=$('#sb .mini'),x=ctx.mode==='edit'?S.days[viewDate].e.find(e=>e.id===ctx.id):ctx.sel;if(m&&x)m.innerHTML=miniHTML(x,q)}}
+});
+document.addEventListener('change',ev=>{if(ev.target.id==='ai-p'){aiFile=(ev.target.files&&ev.target.files[0])||null;if(ctx)ctx.aiText=($('#ai-t')||{}).value||'';drawSheet()}});
+document.addEventListener('submit',ev=>{
+ const f=ev.target,kind=f.dataset.form;if(!kind)return;ev.preventDefault();
+ if(kind==='wadd'){const v=num($('#wa-v').value),k=$('#wa-d').value||today();
+  if(!(v>0)){toast('Enter your weight first');return}const kg=fromU(v);if(kg<30||kg>300){toast('That weight looks off. Check the units.');return}
+  if(k>today()){toast('That date is in the future');return}S.w[k]=Math.round(kg*100)/100;touch('weights');closeSheet();toast(`Saved ${v.toFixed(1)} ${U()} ⚖️`)}
+ else if(kind==='pf'){readDraft();if(!validDraft()){toast('Check age (15–100), height and weight');return}
+  const first=!S.profile,P={sex:draft.sex,age:Math.round(draft.age),cm:r1(draft.cm),kg:r1(draft.kg),unit:draft.unit,act:draft.act,goal:draft.goal,pace:draft.goal==='maintain'?0:draft.pace,goalKg:draft.goalKg?r1(draft.goalKg):null,bf:draft.bf||null};
+  const t=today(),logW=first||draft.kgTouched;S.profile=P;if(logW)S.w[t]=Math.round(draft.kg*100)/100;touch('profile');if(logW)touch('weights');draft=null;document.activeElement&&document.activeElement.blur();
+  if(first){viewDate=t;location.hash='today';render(true);scrollTo(0,0);toast('All set! Log your first meal with + 🎉')}else{render();toast('Profile saved. Targets updated.')}}
+ else if(kind==='man'){const g=id=>num($('#'+id).value),n=$('#m-n').value.trim()||'Quick add',p=g('m-p')||0,c=g('m-c')||0,fa=g('m-f')||0;let k=g('m-k');if(k==null)k=Math.round(p*4+c*4+fa*9);
+  if(!(k>0)){toast('Enter calories or macros');return}const x={n:n.slice(0,60),s:$('#m-s').value.trim().slice(0,40),k,p,c,f:fa,src:'Mine'};
+  if($('#m-save').checked&&!S.myFoods.some(m=>m.n.toLowerCase()===x.n.toLowerCase())){S.myFoods.unshift(x);if(S.myFoods.length>200)S.myFoods.pop();touch('profile')}
+  addEntries([x]);closeSheet();toast(`Added ${x.n}`)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
+window.addEventListener('hashchange',()=>{draft=null;render();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();if(t!==lastT){if(viewDate===lastT)viewDate=t;lastT=t;if(!ctx)safeRender()}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();if(themePref()==='auto')safeRender()});
+
+render(true);initDb();initAI().then(()=>{if(ctx&&ctx.mode==='add')drawSheet()});
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
