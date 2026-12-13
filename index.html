@@ -337,14 +337,19 @@ const RAW=[
 ['Soybeans, raw','100 g',100,446,36.5,30.2,19.9,'USDA',1],['Peanuts, raw','100 g',100,567,25.8,16.1,49.2,'USDA',1],
 ['Potato, raw','100 g',100,77,2.1,17.5,0.1,'USDA',1],['Sweet potato, raw','100 g',100,86,1.6,20.1,0.1,'USDA',1],
 ['Onion, raw','100 g',100,40,1.1,9.3,0.1,'USDA',1],['Spinach (palak), raw','100 g',100,23,2.9,3.6,0.4,'USDA',1]];
+/* Packs you own, from their labels: [name, serving, grams, kcal, protein, carbs, fat, source]. Label carbs include fibre. */
+const PACK=[
+['MB Fit High Protein Oats, dark chocolate (dry)','50 g',50,188.8,11,30,4.1,'Pack'],
+['MB Fit High Protein Oats, dark chocolate + 250 ml cow milk','50 g oats + 250 ml milk',null,356.3,19,41,14.4,'Pack'],
+['Olive oil, extra virgin (Tata Simply Better)','1 tbsp (15 ml)',13.7,123,0,0,13.7,'Pack']];
 const RAWPOP=['Chicken breast, raw (boneless, skinless)','Chicken curry cut, raw (meat only, no skin)','Rice, white / basmati, raw','Atta (whole wheat flour), raw','Toor / arhar dal, raw','Egg, whole, raw'];
 const isRaw=x=>!!x.raw||/\braw\b/i.test(x.n);
 const gramServ=x=>!!(x&&x.g&&/^[\d.]+ g$/.test(x.s||''));
 let DB={rows:[],pop:[]};try{DB=JSON.parse($('#fooddb').textContent)}catch(e){}
-const BASE=BASIC.concat(RAW);
+const BASE=BASIC.concat(PACK,RAW);
 const FOODS=BASE.map(a=>({n:a[0],s:a[1],g:a[2],k:a[3],p:a[4],c:a[5],f:a[6],src:a[7],raw:!!a[8]})).concat(DB.rows.map(r=>({n:r[0],s:'1 '+r[1],g:r[2],k:r[3],p:r[4],c:r[5],f:r[6],src:'INDB'})));
-const POP=DB.pop.map(i=>i+BASE.length).concat([1,5,11,7,13,28,31,22,0]);
-const SRC={USDA:'USDA FoodData Central',INDB:'Indian Nutrient Databank (2024)',IFCT:'Indian Food Composition Tables 2017 (ICMR-NIN)',Label:'Typical pack label',AI:'Claude estimate',Mine:'Your own entry'};
+const POP=PACK.map((_,i)=>BASIC.length+i).concat(DB.pop.map(i=>i+BASE.length)).concat([1,5,11,7,13,28,31,22,0]);
+const SRC={USDA:'USDA FoodData Central',INDB:'Indian Nutrient Databank (2024)',IFCT:'Indian Food Composition Tables 2017 (ICMR-NIN)',Label:'Typical pack label',Pack:'Pack label',AI:'Claude estimate',Mine:'Your own entry'};
 const servingTxt=x=>x.s+(x.g&&!/^[\d.]+ g$/.test(x.s)?` (${r1(x.g)} g)`:'');
 const SYN={raw:['raw','uncooked'],uncooked:['raw','uncooked'],kacha:['raw'],moong:['moong','mung','green gram'],mung:['mung','moong'],toor:['toor','arhar','pigeon'],arhar:['arhar','toor'],tur:['toor','arhar'],masoor:['masoor','lentil'],lentil:['lentil','masoor'],urad:['urad','black gram'],mutton:['mutton','goat'],goat:['goat','mutton'],atta:['atta','wheat flour'],suji:['suji','sooji','rava','semolina'],sooji:['suji','sooji','rava','semolina'],rava:['rava','suji','semolina'],semolina:['semolina','suji','rava'],poha:['poha','rice flakes'],dalia:['dalia','daliya','broken wheat','bulgur'],daliya:['dalia','daliya','broken wheat'],ragi:['ragi','nachni','finger millet'],nachni:['nachni','ragi'],bajra:['bajra','pearl millet'],jowar:['jowar','sorghum'],prawn:['prawn','shrimp'],prawns:['prawn','shrimp'],shrimp:['shrimp','prawn'],surmai:['surmai','king mackerel'],katla:['katla','catla'],catla:['catla','katla'],besan:['besan','chickpea flour','gram flour'],maida:['maida','all-purpose'],chole:['chole','channa','chana','chickpea'],chana:['chana','channa','chickpea','chole'],channa:['channa','chana','chickpea'],rajma:['rajma','kidney'],curd:['curd','dahi','yogurt'],dahi:['dahi','curd','yogurt'],bhindi:['bhindi','okra'],aloo:['aloo','potato'],gobi:['gobi','gobhi','cauliflower'],gobhi:['gobhi','cauliflower'],roti:['roti','chapati'],chapati:['chapati','roti'],biryani:['biryani','biriyani'],khichdi:['khichdi','khichri','khitchdi'],paratha:['paratha','parantha'],sabzi:['sabzi','sabji','subji'],egg:['egg','anda'],anda:['anda','egg'],chai:['chai','tea'],tea:['tea','chai'],baingan:['baingan','brinjal','eggplant'],palak:['palak','spinach'],matar:['matar','pea'],keema:['keema','minced'],sambhar:['sambar'],kadhi:['kadhi','kadi'],puri:['puri','poori'],poori:['poori','puri'],vada:['vada','vadai'],murgh:['murgh','chicken']};
 function search(q,list){
@@ -355,7 +360,7 @@ function search(q,list){
 }
 const EMO=[[/(flour|atta|semolina|dalia|millet|quinoa|sorghum|oats)\b.*\braw\b/i,'🌾'],[/(dal|moong|chana|rajma|beans|chickpeas|soybeans)\b.*\braw\b/i,'🫘'],[/\btea\b|chai|kehwa/i,'🍵'],[/coffee|espresso/i,'☕'],[/ice cream|kulfi/i,'🍨'],[/cake|gateau|pastry|muffin|brownie/i,'🍰'],[/cookie|biscuit|nankhatai/i,'🍪'],
 [/ladoo|laddu|burfi|barfi|halwa|kheer|payasam|jamun|jalebi|rasgulla|pudding|custard|peda|sandesh|chikki|fudge|souffle|\bpie\b|tart|sweet rice|shrikhand|mousse/i,'🍮'],
-[/lassi|milk|shake|smoothie|nog|chaas|chhach/i,'🥛'],[/juice|sharbat|sherbet|panna|drink|cooler|lemonade|punch|cola|soda/i,'🧃'],[/beer|wine/i,'🍺'],
+[/lassi|milk|shake|smoothie|nog|chaas|chhach/i,'🥛'],[/juice|sharbat|sherbet|panna|drink|cooler|lemonade|punch|\bcola\b|soda/i,'🧃'],[/beer|wine/i,'🍺'],
 [/egg|omelet|anda\b/i,'🥚'],[/chicken|murgh/i,'🍗'],[/mutton|lamb|keema|meat|kebab|kabab|beef|pork|gushtaba/i,'🍖'],[/fish|prawn|shrimp|machli|tuna|salmon/i,'🐟'],
 [/raita|curd|dahi|yogurt|yoghurt/i,'🥣'],[/paneer|cheese|tofu/i,'🧀'],[/dosa|uttapam|cheela|chilla|pancake|pesarattu|appam/i,'🥞'],[/idli/i,'🍙'],
 [/roti|chapati|paratha|parantha|naan|kulcha|thepla|puri|poori|bhatura|phulka|tortilla|wrap|roll|puranpoli/i,'🫓'],
